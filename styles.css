@@ -85,3 +85,7 @@ body.modal-open{overflow:hidden}
 #upload-progress-bar{height:100%;width:0;background:var(--red);transition:width .15s}
 .admin-modal #upload-status{margin-top:0;color:#aaa}
 .admin-modal button:disabled{opacity:.5;cursor:wait}
+
+.episode-list{display:grid;gap:8px;margin:16px 0;max-height:180px;overflow:auto}
+.episode-choice{background:#1b171d;border:1px solid #40353d;color:#f4eef2;padding:12px;text-align:left;font-size:10px}
+.episode-choice:hover{border-color:var(--red);background:#28171d}
