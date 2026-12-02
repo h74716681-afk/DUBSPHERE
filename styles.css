@@ -55,3 +55,16 @@ body.modal-open{overflow:hidden}
 .account-menu-section small{display:block;font-size:9px;line-height:1.6;color:#a49ca5;margin-top:5px;overflow-wrap:anywhere}
 .account-logout{width:100%;display:flex;justify-content:space-between;align-items:center;margin-top:14px;padding:11px 12px;background:#261419;border:1px solid #63313a;color:#fff;font-size:10px;font-weight:700}
 .account-logout span{color:#ff6b72}
+
+/* Video player */
+.player-backdrop{display:none;position:fixed;inset:0;z-index:150;background:#000e;backdrop-filter:blur(12px);align-items:center;justify-content:center;padding:18px}
+.player-backdrop.open{display:flex}
+.player-shell{width:min(100%,960px);background:#111014;border:1px solid #40353d;box-shadow:0 25px 100px #000;padding:18px}
+.player-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.player-top .eyebrow{display:block;font-size:8px;color:#ef7479;letter-spacing:.18em;margin-bottom:5px}
+.player-top strong{font:600 16px var(--display)}
+.player-top button{border:0;background:none;color:#fff;font-size:30px}
+#dub-video{display:block;width:100%;max-height:68vh;background:#050505;aspect-ratio:16/9}
+.player-status{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 2px 2px;color:#aaa;font-size:10px}
+.player-status strong{color:#ff858a}
+@media(max-width:560px){.player-backdrop{padding:8px}.player-shell{padding:12px}.player-status{font-size:9px}}
