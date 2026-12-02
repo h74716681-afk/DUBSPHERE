@@ -68,3 +68,20 @@ body.modal-open{overflow:hidden}
 .player-status{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 2px 2px;color:#aaa;font-size:10px}
 .player-status strong{color:#ff858a}
 @media(max-width:560px){.player-backdrop{padding:8px}.player-shell{padding:12px}.player-status{font-size:9px}}
+
+.account-admin{width:100%;display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding:11px 12px;background:#21171e;border:1px solid #85404b;color:#fff;font-size:10px;font-weight:700}
+.account-admin[hidden]{display:none}
+.account-admin span{color:#ff858a}
+.admin-modal{max-height:90vh;overflow:auto}
+.admin-modal h2 em{font-style:normal;color:var(--red)}
+.admin-modal form{display:grid;gap:13px;margin-top:20px}
+.admin-modal form label{display:grid;gap:7px;color:#c8c1c9;font-size:10px}
+.admin-modal input,.admin-modal select{width:100%;min-width:0;background:#09090b;border:1px solid #39353c;color:#fff;padding:12px;font:11px var(--body);border-radius:2px}
+.upload-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.admin-modal .file-pick input{padding:10px}
+.admin-modal .publish-option{display:flex;align-items:center;grid-template-columns:auto 1fr}
+.admin-modal .publish-option input{width:16px;height:16px}
+.upload-progress{height:5px;background:#302a31;overflow:hidden}
+#upload-progress-bar{height:100%;width:0;background:var(--red);transition:width .15s}
+.admin-modal #upload-status{margin-top:0;color:#aaa}
+.admin-modal button:disabled{opacity:.5;cursor:wait}
