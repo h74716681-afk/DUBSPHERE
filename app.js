@@ -82,3 +82,4 @@ document.querySelector("#search-toggle").setAttribute("aria-label","Search title
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeModals();searchPanel.classList.remove("visible");}});
 document.querySelector("#year").textContent=new Date().getFullYear();
 renderTitles();
+initializeAuth();
