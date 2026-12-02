@@ -369,6 +369,7 @@ app.get("/api/admin/status", requireUser, (req, res) => {
 });
 
 app.get("/api/media/episodes", requireUser, async (req, res, next) => {
+  if (!storageReady) return res.status(503).json({ error: "Video storage is not configured" });
   try {
     const title = String(req.query.title || "").trim();
     if (!title || title.length > 160) return res.status(400).json({ error: "A valid title is required" });
