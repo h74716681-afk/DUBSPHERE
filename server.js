@@ -8,7 +8,7 @@ const rateLimit = require("express-rate-limit");
 const { Pool } = require("pg");
 const { OAuth2Client } = require("google-auth-library");
 
-const required = ["DATABASE_URL", "GOOGLE_CLIENT_ID", "SESSION_SECRET"];
+const required = ["DATABASE_URL", "GOOGLE_CLIENT_ID", "SESSION_SECRET", "APP_ORIGIN"];
 const missing = required.filter((key) => !process.env[key]);
 const app = express();
 const pool = new Pool({
@@ -35,7 +35,7 @@ app.use(cookieParser());
 app.use((req, res, next) => {
   if (req.method !== "GET" && req.method !== "HEAD" && req.method !== "OPTIONS") {
     const origin = req.get("origin");
-    if (origin && allowedOrigins.size && !allowedOrigins.has(origin)) {
+    if (origin && !allowedOrigins.has(origin)) {
       return res.status(403).json({ error: "Origin not allowed" });
     }
   }
@@ -43,7 +43,7 @@ app.use((req, res, next) => {
 });
 app.use(cors({
   origin(origin, callback) {
-    if (!origin || !allowedOrigins.size || allowedOrigins.has(origin)) return callback(null, true);
+    if (!origin || allowedOrigins.has(origin)) return callback(null, true);
     return callback(new Error("Origin not allowed"));
   },
   credentials: true
@@ -101,6 +101,8 @@ async function getEntitlement(client, userId) {
   const trial = await client.query("SELECT remaining_seconds FROM trial_usage WHERE user_id = $1", [userId]);
   return { premium: false, expires_at: null, trial_seconds_remaining: trial.rowCount ? trial.rows[0].remaining_seconds : 1800 };
 }
+
+app.get("/api/config", (_req, res) => res.json({ googleClientId: process.env.GOOGLE_CLIENT_ID || null }));
 
 app.get("/api/health", async (_req, res) => {
   if (missing.length) return res.status(503).json({ ok: false, missing_environment: missing });
