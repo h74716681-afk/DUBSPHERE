@@ -26,16 +26,56 @@ function renderTitles(){
 function openModal(id){const modal=document.querySelector(id);modal.classList.add("visible");modal.setAttribute("aria-hidden","false");document.body.classList.add("modal-open");}
 function closeModals(){document.querySelectorAll(".modal-backdrop").forEach(m=>{m.classList.remove("visible");m.setAttribute("aria-hidden","true");});document.body.classList.remove("modal-open");}
 grid.addEventListener("click",e=>{const button=e.target.closest("[data-open]");if(!button)return;const t=titles.find(x=>x.id===Number(button.dataset.open));if(!t)return;document.querySelector("#detail-art").className="detail-art "+t.className;document.querySelector("#detail-art").textContent=t.art;document.querySelector("#detail-category").textContent=t.genre+" / "+t.type;document.querySelector("#detail-title").textContent=t.title;document.querySelector("#detail-description").textContent=t.description;document.querySelector("#detail-meta").textContent=t.audio+" · "+t.status;openModal("#detail-modal");});
-filters.addEventListener("click",e=>{const b=e.target.closest("[data-filter]");if(!b)return;activeFilter=b.dataset.filter;filters.querySelectorAll(".filter").forEach(x=>x.classList.toggle("active",x===b));renderTitles();});
+filters.addEventListener("click",e=>{const b=e.target.closest("[data-filter]");if(!b)return;activeFilter=b.dataset.filter;filters.querySelectorAll(".filter").forEach(x=>x.classList.toggle("active",x===b));renderTitles();
+initializeAuth();});
 document.querySelector("#search-toggle").addEventListener("click",()=>{searchPanel.classList.add("visible");searchInput.focus();});
 document.querySelector("#search-close").addEventListener("click",()=>{searchPanel.classList.remove("visible");searchInput.value="";renderTitles();});
 searchInput.addEventListener("input",renderTitles);
-document.querySelector("#login-open").addEventListener("click",()=>openModal("#login-modal"));
+
+let currentUser=null;
+function updateAuthUI(){
+ const button=document.querySelector("#login-open");
+ if(currentUser){button.textContent=currentUser.display_name||currentUser.email;button.title="Tap to sign out";}
+ else{button.innerHTML='Sign in <span>↗</span>';button.title="Sign in with Google";}
+}
+async function handleGoogleCredential(response){
+ try{
+  const result=await fetch("/api/auth/google",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({credential:response.credential})});
+  const data=await result.json();
+  if(!result.ok)throw new Error(data.error||"Google sign-in failed");
+  currentUser=data.user;updateAuthUI();closeModals();notify("Welcome to DUBSPHERE, "+(currentUser.display_name||"member")+"!");
+ }catch(error){notify(error.message||"Sign-in failed. Please try again.");}
+}
+async function initializeAuth(){
+ try{
+  const configResponse=await fetch("/api/config");
+  const config=await configResponse.json();
+  if(!config.googleClientId){notify("Google sign-in is not configured.");return;}
+  const started=Date.now();
+  const waitForGoogle=()=>{
+   if(window.google&&window.google.accounts&&window.google.accounts.id){
+    window.google.accounts.id.initialize({client_id:config.googleClientId,callback:handleGoogleCredential,auto_select:false});
+    window.google.accounts.id.renderButton(document.querySelector("#google-signin-button"),{type:"standard",theme:"filled_black",size:"large",shape:"rectangular",text:"continue_with",width:300});
+   }else if(Date.now()-started<10000){setTimeout(waitForGoogle,150);}
+   else{notify("Google sign-in could not load. Check your connection.");}
+  };
+  waitForGoogle();
+  const me=await fetch("/api/me",{credentials:"same-origin"});
+  if(me.ok){const data=await me.json();currentUser=data.user;updateAuthUI();}
+ }catch(error){console.error("Auth initialization failed",error);}
+}
+document.querySelector("#login-open").addEventListener("click",async()=>{
+ if(currentUser){
+  try{await fetch("/api/auth/logout",{method:"POST",credentials:"same-origin"});currentUser=null;updateAuthUI();notify("You have signed out.");}
+  catch{notify("Could not sign out. Try again.");}
+ }else{openModal("#login-modal");}
+});
+
 document.querySelector("#hero-explore").addEventListener("click",()=>document.querySelector("#explore").scrollIntoView({behavior:"smooth"}));
 document.querySelector("#view-all").addEventListener("click",()=>{activeFilter="All";filters.querySelectorAll(".filter").forEach(x=>x.classList.toggle("active",x.dataset.filter==="All"));renderTitles();});
 document.querySelector("#join-button").addEventListener("click",()=>{openModal("#login-modal");notify("Membership checkout is not connected in this preview.");});
 document.querySelector("#detail-watch").addEventListener("click",()=>notify("Playback will be available after licensed video delivery is configured."));
-document.querySelector("#demo-enter").addEventListener("click",()=>{closeModals();document.querySelector("#explore").scrollIntoView({behavior:"smooth"});});
+
 document.querySelectorAll("[data-close]").forEach(b=>b.addEventListener("click",closeModals));
 document.querySelectorAll(".modal-backdrop").forEach(m=>m.addEventListener("click",e=>{if(e.target===m)closeModals();}));
 document.querySelector("#search-toggle").setAttribute("aria-label","Search titles");
