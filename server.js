@@ -3,6 +3,7 @@ const crypto = require("node:crypto");
 const path = require("node:path");
 const express = require("express");
 const helmet = require("helmet");
+const cors = require("cors");
 const cookieParser = require("cookie-parser");
 const rateLimit = require("express-rate-limit");
 const { Pool } = require("pg");
