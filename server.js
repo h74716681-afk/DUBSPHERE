@@ -32,6 +32,7 @@ const allowedOrigins = new Set(
 app.disable("x-powered-by");
 app.use(helmet({
   crossOriginEmbedderPolicy: false,
+  crossOriginOpenerPolicy: { policy: "same-origin-allow-popups" },
   contentSecurityPolicy: {
     directives: {
       "script-src": ["'self'", "https://accounts.google.com/gsi/client"],
