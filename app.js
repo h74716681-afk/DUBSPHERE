@@ -40,7 +40,7 @@ function ensureAccountMenu(){
  accountMenu.id="account-menu";
  accountMenu.className="account-menu";
  accountMenu.hidden=true;
- accountMenu.innerHTML='<div class="account-menu-head"><strong id="account-menu-name"></strong><span id="account-menu-email"></span></div><div class="account-menu-section"><span class="account-menu-label">MEMBERSHIP</span><strong id="account-menu-plan">Checking…</strong><small id="account-menu-trial"></small></div><div class="account-menu-section"><span class="account-menu-label">PAYMENTS</span><small id="account-menu-payments">Loading payment history…</small></div><button type="button" class="account-logout" id="account-logout">Log out <span>↗</span></button>';
+ accountMenu.innerHTML='<div class="account-menu-head"><strong id="account-menu-name"></strong><span id="account-menu-email"></span></div><div class="account-menu-section"><span class="account-menu-label">MEMBERSHIP</span><strong id="account-menu-plan">Checking…</strong><small id="account-menu-trial"></small></div><div class="account-menu-section"><span class="account-menu-label">PAYMENTS</span><small id="account-menu-payments">Loading payment history…</small></div><button type="button" class="account-admin" id="account-admin" hidden>Admin · Upload episode <span>↗</span></button><button type="button" class="account-logout" id="account-logout">Log out <span>↗</span></button>';
  document.querySelector(".top-actions").appendChild(accountMenu);
  accountMenu.querySelector("#account-logout").addEventListener("click",logoutUser);
  return accountMenu;
@@ -187,6 +187,27 @@ video.addEventListener("pause",()=>{if(playbackSessionId)stopPlayback();});
 video.addEventListener("ended",()=>{stopPlayback();document.querySelector("#player-message").textContent="Episode finished.";});
 document.querySelector("#player-close").addEventListener("click",async()=>{video.pause();await stopPlayback();playerModal.classList.remove("open");playerModal.setAttribute("aria-hidden","true");document.body.classList.remove("modal-open");});
 document.querySelector("#detail-watch").addEventListener("click",showPlayer);
+
+const uploadForm=document.querySelector("#episode-upload-form");
+if(uploadForm){
+ uploadForm.addEventListener("submit",event=>{
+  event.preventDefault();
+  const submit=document.querySelector("#upload-submit");
+  const status=document.querySelector("#upload-status");
+  const bar=document.querySelector("#upload-progress-bar");
+  const data=new FormData(uploadForm);
+  data.set("is_published",String(uploadForm.elements.is_published.checked));
+  submit.disabled=true;status.textContent="Uploading video…";bar.style.width="0%";
+  const xhr=new XMLHttpRequest();xhr.open("POST","/api/admin/media/upload");xhr.withCredentials=true;
+  xhr.upload.onprogress=e=>{if(e.lengthComputable){const pct=Math.round(e.loaded/e.total*100);bar.style.width=pct+"%";status.textContent="Uploading… "+pct+"%";}};
+  xhr.onload=()=>{submit.disabled=false;let result={};try{result=JSON.parse(xhr.responseText);}catch{}
+   if(xhr.status>=200&&xhr.status<300){status.textContent="Uploaded: "+result.episode.title+" · S"+result.episode.season_number+" E"+result.episode.episode_number;notify("Episode uploaded successfully.");uploadForm.reset();bar.style.width="100%";}
+   else{status.textContent=result.error||"Upload failed. Try again.";notify(status.textContent);}
+  };
+  xhr.onerror=()=>{submit.disabled=false;status.textContent="Network error. Check your connection and retry.";};xhr.send(data);
+ });
+}
+
 
 
 document.querySelectorAll("[data-close]").forEach(b=>b.addEventListener("click",closeModals));
