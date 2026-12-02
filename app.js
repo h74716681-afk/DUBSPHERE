@@ -25,7 +25,7 @@ function renderTitles(){
 }
 function openModal(id){const modal=document.querySelector(id);modal.classList.add("open");modal.setAttribute("aria-hidden","false");document.body.classList.add("modal-open");}
 function closeModals(){document.querySelectorAll(".modal-backdrop").forEach(m=>{m.classList.remove("open");m.setAttribute("aria-hidden","true");});document.body.classList.remove("modal-open");}
-grid.addEventListener("click",e=>{const button=e.target.closest("[data-open]");if(!button)return;const t=titles.find(x=>x.id===Number(button.dataset.open));if(!t)return;selectedTitle=t;document.querySelector("#detail-art").className="detail-art "+t.className;document.querySelector("#detail-art").textContent=t.art;document.querySelector("#detail-category").textContent=t.genre+" / "+t.type;document.querySelector("#detail-title").textContent=t.title;document.querySelector("#detail-description").textContent=t.description;document.querySelector("#detail-meta").textContent=t.audio+" · "+t.status;openModal("#detail-modal");});
+grid.addEventListener("click",e=>{const button=e.target.closest("[data-open]");if(!button)return;const t=titles.find(x=>x.id===Number(button.dataset.open));if(!t)return;selectedTitle=t;document.querySelector("#detail-art").className="detail-art "+t.className;document.querySelector("#detail-art").textContent=t.art;document.querySelector("#detail-category").textContent=t.genre+" / "+t.type;document.querySelector("#detail-title").textContent=t.title;document.querySelector("#detail-description").textContent=t.description;document.querySelector("#detail-meta").textContent=t.audio+" · "+t.status;t.videoUrl=null;t.contentId=null;t.playerTitle=null;loadEpisodes(t);openModal("#detail-modal");});
 filters.addEventListener("click",e=>{const b=e.target.closest("[data-filter]");if(!b)return;activeFilter=b.dataset.filter;filters.querySelectorAll(".filter").forEach(x=>x.classList.toggle("active",x===b));renderTitles();});
 document.querySelector("#search-toggle").addEventListener("click",()=>{searchPanel.classList.add("open");searchInput.focus();});
 document.querySelector("#search-close").addEventListener("click",()=>{searchPanel.classList.remove("open");searchInput.value="";renderTitles();});
@@ -117,6 +117,7 @@ document.querySelector("#login-open").addEventListener("click",async()=>{
  menu.hidden=!menu.hidden;
  document.querySelector("#login-open").setAttribute("aria-expanded",String(!menu.hidden));
  if(!menu.hidden&&!accountInfo)await loadAccountInfo();
+ if(!menu.hidden){try{const r=await fetch("/api/admin/status",{credentials:"same-origin"});const d=await r.json();menu.querySelector("#account-admin").hidden=!d.is_admin;}catch{menu.querySelector("#account-admin").hidden=true;}}
 });
 document.addEventListener("click",event=>{
  if(!accountMenu||accountMenu.hidden)return;
@@ -131,6 +132,24 @@ document.querySelector("#view-all").addEventListener("click",()=>{activeFilter="
 document.querySelector("#join-button").addEventListener("click",()=>{openModal("#login-modal");notify("Membership checkout is not connected in this preview.");});
 
 let selectedTitle=null;
+let availableEpisodes=[];
+async function loadEpisodes(title){
+ const list=document.querySelector("#episode-list");list.textContent="Loading episodes…";
+ try{
+  const response=await fetch("/api/media/episodes?title="+encodeURIComponent(title.title),{credentials:"same-origin"});
+  if(!response.ok)throw new Error("Episodes unavailable");
+  const data=await response.json();availableEpisodes=data.episodes||[];list.innerHTML="";
+  if(!availableEpisodes.length){list.textContent="No episodes uploaded yet.";return;}
+  availableEpisodes.forEach(ep=>{const button=document.createElement("button");button.type="button";button.className="episode-choice";button.dataset.episodeId=ep.id;button.textContent="S"+ep.season_number+" · E"+ep.episode_number+(ep.episode_name?" — "+ep.episode_name:"");list.appendChild(button);});
+ }catch{list.textContent="Sign in to load available episodes.";}
+}
+document.querySelector("#episode-list").addEventListener("click",event=>{
+ const button=event.target.closest("[data-episode-id]");if(!button)return;
+ const episode=availableEpisodes.find(item=>item.id===button.dataset.episodeId);if(!episode)return;
+ selectedTitle.videoUrl=episode.video_url;selectedTitle.contentId=episode.id;
+ selectedTitle.playerTitle=selectedTitle.title+" · S"+episode.season_number+" E"+episode.episode_number;
+ showPlayer();
+});
 let playbackSessionId=null;
 let heartbeatTimer=null;
 let authorizingPlayback=false;
@@ -139,7 +158,7 @@ const video=document.querySelector("#dub-video");
 function showPlayer(){
  if(!currentUser){closeModals();openModal("#login-modal");notify("Sign in before watching.");return;}
  if(!selectedTitle)return;
- document.querySelector("#player-title").textContent=selectedTitle.title;
+ document.querySelector("#player-title").textContent=selectedTitle.playerTitle||selectedTitle.title;
  document.querySelector("#player-trial").textContent="";
  document.querySelector("#player-message").textContent=selectedTitle.videoUrl?"Ready to play. Trial starts when playback begins.":"No episode video has been uploaded for this title yet.";
  video.pause();video.removeAttribute("src");video.load();
@@ -159,7 +178,7 @@ async function beginPlayback(){
  if(authorizingPlayback||playbackSessionId||!selectedTitle?.videoUrl)return;
  authorizingPlayback=true;video.pause();
  try{
-  const response=await fetch("/api/playback/start",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({contentId:String(selectedTitle.id)})});
+  const response=await fetch("/api/playback/start",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({contentId:String(selectedTitle.contentId||selectedTitle.id)})});
   const data=await response.json();
   if(!response.ok)throw new Error(data.error||"Playback could not start");
   playbackSessionId=data.session_id;
