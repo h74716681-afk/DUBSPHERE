@@ -30,7 +30,18 @@ const allowedOrigins = new Set(
 );
 
 app.disable("x-powered-by");
-app.use(helmet({ crossOriginEmbedderPolicy: false }));
+app.use(helmet({
+  crossOriginEmbedderPolicy: false,
+  contentSecurityPolicy: {
+    directives: {
+      "script-src": ["'self'", "https://accounts.google.com/gsi/client"],
+      "frame-src": ["'self'", "https://accounts.google.com/gsi/"],
+      "connect-src": ["'self'", "https://accounts.google.com/gsi/"],
+      "style-src": ["'self'", "'unsafe-inline'", "https://accounts.google.com/gsi/style"],
+      "img-src": ["'self'", "data:", "https:"]
+    }
+  }
+}));
 app.use(express.json({ limit: "32kb" }));
 app.use(cookieParser());
 app.use((req, res, next) => {
