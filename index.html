@@ -58,6 +58,14 @@
   <div class="modal-backdrop" id="login-modal" aria-hidden="true"><div class="modal"><button class="modal-close" data-close aria-label="Close">×</button><div class="modal-symbol">D✦</div><p class="eyebrow">YOUR SPHERE STARTS HERE</p><h2>Enter the <em>universe.</em></h2><p>Sign in with your Google account to enter DUBSPHERE. Your account and trial status are stored securely on the server.</p><div class="google-button" id="google-signin-button"></div><small>Google sign-in · One account per member.</small></div></div>
   <div class="modal-backdrop" id="detail-modal" aria-hidden="true"><div class="modal detail-modal"><button class="modal-close" data-close aria-label="Close">×</button><div class="detail-art" id="detail-art"></div><p class="eyebrow" id="detail-category"></p><h2 id="detail-title"></h2><p id="detail-description"></p><div class="detail-meta" id="detail-meta"></div><button class="primary-button wide" id="detail-watch">Preview title <span>↗</span></button><small>Playback will be enabled when licensed video delivery is connected.</small></div></div>
   <div class="search-panel" id="search-panel"><input id="search-input" type="search" placeholder="Search anime, genre..." aria-label="Search titles"><button id="search-close">✕</button></div>
+
+  <div class="player-backdrop" id="player-modal" aria-hidden="true">
+    <section class="player-shell" role="dialog" aria-modal="true" aria-label="DUBSPHERE video player">
+      <div class="player-top"><div><span class="eyebrow">NOW PLAYING</span><strong id="player-title">DUBSPHERE</strong></div><button type="button" id="player-close" aria-label="Close player">×</button></div>
+      <video id="dub-video" controls playsinline preload="metadata"></video>
+      <div class="player-status"><span id="player-message">Choose an available episode to begin.</span><strong id="player-trial"></strong></div>
+    </section>
+  </div>
   <div class="toast" id="toast" role="status"></div>
   <script src="app.js"></script>
 </body>
