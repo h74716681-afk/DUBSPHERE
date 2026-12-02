@@ -32,10 +32,58 @@ document.querySelector("#search-close").addEventListener("click",()=>{searchPane
 searchInput.addEventListener("input",renderTitles);
 
 let currentUser=null;
+let accountInfo=null;
+let accountMenu=null;
+function ensureAccountMenu(){
+ if(accountMenu)return accountMenu;
+ accountMenu=document.createElement("div");
+ accountMenu.id="account-menu";
+ accountMenu.className="account-menu";
+ accountMenu.hidden=true;
+ accountMenu.innerHTML='<div class="account-menu-head"><strong id="account-menu-name"></strong><span id="account-menu-email"></span></div><div class="account-menu-section"><span class="account-menu-label">MEMBERSHIP</span><strong id="account-menu-plan">Checking…</strong><small id="account-menu-trial"></small></div><div class="account-menu-section"><span class="account-menu-label">PAYMENTS</span><small id="account-menu-payments">Loading payment history…</small></div><button type="button" class="account-logout" id="account-logout">Log out <span>↗</span></button>';
+ document.querySelector(".top-actions").appendChild(accountMenu);
+ accountMenu.querySelector("#account-logout").addEventListener("click",logoutUser);
+ return accountMenu;
+}
 function updateAuthUI(){
  const button=document.querySelector("#login-open");
- if(currentUser){button.textContent=currentUser.display_name||currentUser.email;button.title="Tap to sign out";}
- else{button.innerHTML='Sign in <span>↗</span>';button.title="Sign in with Google";}
+ if(currentUser){
+  button.textContent=currentUser.display_name||currentUser.email;
+  button.title="Open account menu";
+  button.setAttribute("aria-expanded",String(Boolean(accountMenu&&!accountMenu.hidden)));
+  const menu=ensureAccountMenu();
+  menu.querySelector("#account-menu-name").textContent=currentUser.display_name||"DUBSPHERE member";
+  menu.querySelector("#account-menu-email").textContent=currentUser.email||"";
+  if(accountInfo){
+   const ent=accountInfo.entitlement||{};
+   menu.querySelector("#account-menu-plan").textContent=ent.premium?"Premium active":"Free account";
+   menu.querySelector("#account-menu-trial").textContent=ent.premium&&ent.expires_at?("Access until "+new Date(ent.expires_at).toLocaleDateString()):("Trial remaining: "+formatDuration(ent.trial_seconds_remaining??1800));
+   const payments=accountInfo.payments||[];
+   menu.querySelector("#account-menu-payments").textContent=payments.length?payments.map(p=>(p.currency||"INR")+" "+(Number(p.amount_paise||0)/100).toFixed(2)+" · "+p.status).join(" | "):"No payment records yet";
+  }
+ }else{
+  button.innerHTML='Sign in <span>↗</span>';
+  button.title="Sign in with Google";
+  button.removeAttribute("aria-expanded");
+  if(accountMenu)accountMenu.hidden=true;
+ }
+}
+function formatDuration(seconds){
+ const s=Math.max(0,Number(seconds)||0);
+ return Math.floor(s/60)+" min "+(s%60)+" sec";
+}
+async function loadAccountInfo(){
+ try{
+  const response=await fetch("/api/account",{credentials:"same-origin"});
+  if(response.ok){accountInfo=await response.json();updateAuthUI();}
+ }catch(error){console.error("Account details could not load",error);}
+}
+async function logoutUser(){
+ try{
+  const response=await fetch("/api/auth/logout",{method:"POST",credentials:"same-origin"});
+  if(!response.ok)throw new Error("Logout failed");
+  currentUser=null;accountInfo=null;updateAuthUI();notify("You have signed out.");
+ }catch{notify("Could not sign out. Try again.");}
 }
 async function handleGoogleCredential(response){
  try{
@@ -64,10 +112,18 @@ async function initializeAuth(){
  }catch(error){console.error("Auth initialization failed",error);}
 }
 document.querySelector("#login-open").addEventListener("click",async()=>{
- if(currentUser){
-  try{await fetch("/api/auth/logout",{method:"POST",credentials:"same-origin"});currentUser=null;updateAuthUI();notify("You have signed out.");}
-  catch{notify("Could not sign out. Try again.");}
- }else{openModal("#login-modal");}
+ if(!currentUser){openModal("#login-modal");return;}
+ const menu=ensureAccountMenu();
+ menu.hidden=!menu.hidden;
+ document.querySelector("#login-open").setAttribute("aria-expanded",String(!menu.hidden));
+ if(!menu.hidden&&!accountInfo)await loadAccountInfo();
+});
+document.addEventListener("click",event=>{
+ if(!accountMenu||accountMenu.hidden)return;
+ if(!event.target.closest("#account-menu")&&!event.target.closest("#login-open")){
+  accountMenu.hidden=true;
+  document.querySelector("#login-open").setAttribute("aria-expanded","false");
+ }
 });
 
 document.querySelector("#hero-explore").addEventListener("click",()=>document.querySelector("#explore").scrollIntoView({behavior:"smooth"}));
