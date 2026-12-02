@@ -53,7 +53,7 @@ const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, standardHea
 const apiLimiter = rateLimit({ windowMs: 60 * 1000, limit: 120, standardHeaders: true, legacyHeaders: false });
 
 function hash(value) {
-  return crypto.createHash("sha256").update(value).digest("hex");
+  return crypto.createHmac("sha256", process.env.SESSION_SECRET).update(value).digest("hex");
 }
 function newToken() {
   return crypto.randomBytes(32).toString("base64url");
@@ -262,15 +262,45 @@ app.post("/api/playback/heartbeat", apiLimiter, requireUser, async (req, res, ne
 });
 
 app.post("/api/playback/stop", requireUser, async (req, res, next) => {
+  const sessionId = req.body?.sessionId;
+  if (typeof sessionId !== "string") return res.status(400).json({ error: "Missing playback session" });
+  const client = await pool.connect();
   try {
-    const sessionId = req.body?.sessionId;
-    if (typeof sessionId !== "string") return res.status(400).json({ error: "Missing playback session" });
-    await pool.query(
-      "UPDATE playback_sessions SET status = 'stopped', ended_at = now() WHERE id = $1 AND user_id = $2 AND status = 'active'",
+    await client.query("BEGIN");
+    const session = await client.query(
+      "SELECT id, last_heartbeat FROM playback_sessions WHERE id = $1 AND user_id = $2 AND status = 'active' FOR UPDATE",
       [sessionId, req.user.id]
     );
-    res.json({ ok: true });
-  } catch (error) { next(error); }
+    if (!session.rowCount) {
+      await client.query("ROLLBACK");
+      return res.json({ ok: true });
+    }
+    const elapsed = Math.min(MAX_HEARTBEAT_GAP_SECONDS, Math.max(0,
+      Math.floor((Date.now() - new Date(session.rows[0].last_heartbeat).getTime()) / 1000)
+    ));
+    const premium = await client.query(
+      "SELECT 1 FROM subscriptions WHERE user_id = $1 AND status = 'active' AND expires_at > now()",
+      [req.user.id]
+    );
+    let remaining = null;
+    if (!premium.rowCount) {
+      const trial = await client.query("SELECT remaining_seconds FROM trial_usage WHERE user_id = $1 FOR UPDATE", [req.user.id]);
+      remaining = Math.max(0, (trial.rows[0]?.remaining_seconds ?? 1800) - elapsed);
+      await client.query(
+        "INSERT INTO trial_usage (user_id, remaining_seconds) VALUES ($1, $2) ON CONFLICT (user_id) DO UPDATE SET remaining_seconds = EXCLUDED.remaining_seconds, updated_at = now()",
+        [req.user.id, remaining]
+      );
+    }
+    await client.query(
+      "UPDATE playback_sessions SET status = 'stopped', last_heartbeat = now(), ended_at = now() WHERE id = $1",
+      [sessionId]
+    );
+    await client.query("COMMIT");
+    res.json({ ok: true, trial_seconds_remaining: remaining });
+  } catch (error) {
+    await client.query("ROLLBACK");
+    next(error);
+  } finally { client.release(); }
 });
 
 app.get("/api/account", requireUser, async (req, res, next) => {
