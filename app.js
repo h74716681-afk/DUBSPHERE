@@ -25,7 +25,7 @@ function renderTitles(){
 }
 function openModal(id){const modal=document.querySelector(id);modal.classList.add("open");modal.setAttribute("aria-hidden","false");document.body.classList.add("modal-open");}
 function closeModals(){document.querySelectorAll(".modal-backdrop").forEach(m=>{m.classList.remove("open");m.setAttribute("aria-hidden","true");});document.body.classList.remove("modal-open");}
-grid.addEventListener("click",e=>{const button=e.target.closest("[data-open]");if(!button)return;const t=titles.find(x=>x.id===Number(button.dataset.open));if(!t)return;document.querySelector("#detail-art").className="detail-art "+t.className;document.querySelector("#detail-art").textContent=t.art;document.querySelector("#detail-category").textContent=t.genre+" / "+t.type;document.querySelector("#detail-title").textContent=t.title;document.querySelector("#detail-description").textContent=t.description;document.querySelector("#detail-meta").textContent=t.audio+" · "+t.status;openModal("#detail-modal");});
+grid.addEventListener("click",e=>{const button=e.target.closest("[data-open]");if(!button)return;const t=titles.find(x=>x.id===Number(button.dataset.open));if(!t)return;selectedTitle=t;document.querySelector("#detail-art").className="detail-art "+t.className;document.querySelector("#detail-art").textContent=t.art;document.querySelector("#detail-category").textContent=t.genre+" / "+t.type;document.querySelector("#detail-title").textContent=t.title;document.querySelector("#detail-description").textContent=t.description;document.querySelector("#detail-meta").textContent=t.audio+" · "+t.status;openModal("#detail-modal");});
 filters.addEventListener("click",e=>{const b=e.target.closest("[data-filter]");if(!b)return;activeFilter=b.dataset.filter;filters.querySelectorAll(".filter").forEach(x=>x.classList.toggle("active",x===b));renderTitles();});
 document.querySelector("#search-toggle").addEventListener("click",()=>{searchPanel.classList.add("open");searchInput.focus();});
 document.querySelector("#search-close").addEventListener("click",()=>{searchPanel.classList.remove("open");searchInput.value="";renderTitles();});
@@ -129,7 +129,65 @@ document.addEventListener("click",event=>{
 document.querySelector("#hero-explore").addEventListener("click",()=>document.querySelector("#explore").scrollIntoView({behavior:"smooth"}));
 document.querySelector("#view-all").addEventListener("click",()=>{activeFilter="All";filters.querySelectorAll(".filter").forEach(x=>x.classList.toggle("active",x.dataset.filter==="All"));renderTitles();});
 document.querySelector("#join-button").addEventListener("click",()=>{openModal("#login-modal");notify("Membership checkout is not connected in this preview.");});
-document.querySelector("#detail-watch").addEventListener("click",()=>notify("Playback will be available after licensed video delivery is configured."));
+
+let selectedTitle=null;
+let playbackSessionId=null;
+let heartbeatTimer=null;
+let authorizingPlayback=false;
+const playerModal=document.querySelector("#player-modal");
+const video=document.querySelector("#dub-video");
+function showPlayer(){
+ if(!currentUser){closeModals();openModal("#login-modal");notify("Sign in before watching.");return;}
+ if(!selectedTitle)return;
+ document.querySelector("#player-title").textContent=selectedTitle.title;
+ document.querySelector("#player-trial").textContent="";
+ document.querySelector("#player-message").textContent=selectedTitle.videoUrl?"Ready to play. Trial starts when playback begins.":"No episode video has been uploaded for this title yet.";
+ video.pause();video.removeAttribute("src");video.load();
+ if(selectedTitle.videoUrl){video.src=selectedTitle.videoUrl;document.querySelector("#player-message").textContent="Press play to start your episode and trial.";}
+ playerModal.classList.add("open");playerModal.setAttribute("aria-hidden","false");document.body.classList.add("modal-open");closeModals();
+}
+async function stopPlayback(){
+ if(heartbeatTimer){clearInterval(heartbeatTimer);heartbeatTimer=null;}
+ if(!playbackSessionId)return;
+ const id=playbackSessionId;playbackSessionId=null;
+ try{
+  const response=await fetch("/api/playback/stop",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({sessionId:id})});
+  if(response.ok){const data=await response.json();if(data.trial_seconds_remaining!==null&&data.trial_seconds_remaining!==undefined){document.querySelector("#player-trial").textContent="Trial remaining: "+formatDuration(data.trial_seconds_remaining);}await loadAccountInfo();}
+ }catch(error){console.error("Could not stop playback session",error);}
+}
+async function beginPlayback(){
+ if(authorizingPlayback||playbackSessionId||!selectedTitle?.videoUrl)return;
+ authorizingPlayback=true;video.pause();
+ try{
+  const response=await fetch("/api/playback/start",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({contentId:String(selectedTitle.id)})});
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.error||"Playback could not start");
+  playbackSessionId=data.session_id;
+  document.querySelector("#player-message").textContent="Playing · Hindi fan dub";
+  if(data.trial_seconds_remaining!==null&&data.trial_seconds_remaining!==undefined)document.querySelector("#player-trial").textContent="Trial remaining: "+formatDuration(data.trial_seconds_remaining);
+  await video.play();
+  heartbeatTimer=setInterval(async()=>{
+   if(!playbackSessionId||video.paused)return;
+   try{
+    const beat=await fetch("/api/playback/heartbeat",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({sessionId:playbackSessionId})});
+    const result=await beat.json();
+    if(!beat.ok)throw new Error(result.error||"Playback session expired");
+    if(result.trial_seconds_remaining!==null&&result.trial_seconds_remaining!==undefined){
+     document.querySelector("#player-trial").textContent="Trial remaining: "+formatDuration(result.trial_seconds_remaining);
+     if(result.trial_seconds_remaining<=0){video.pause();video.currentTime=0;notify("Your free trial has ended. Membership required.");}
+    }
+    loadAccountInfo();
+   }catch(error){video.pause();notify(error.message);await stopPlayback();}
+  },10000);
+ }catch(error){document.querySelector("#player-message").textContent=error.message;notify(error.message);}
+ finally{authorizingPlayback=false;}
+}
+video.addEventListener("play",()=>{if(!playbackSessionId&&!authorizingPlayback)beginPlayback();});
+video.addEventListener("pause",()=>{if(playbackSessionId)stopPlayback();});
+video.addEventListener("ended",()=>{stopPlayback();document.querySelector("#player-message").textContent="Episode finished.";});
+document.querySelector("#player-close").addEventListener("click",async()=>{video.pause();await stopPlayback();playerModal.classList.remove("open");playerModal.setAttribute("aria-hidden","true");document.body.classList.remove("modal-open");});
+document.querySelector("#detail-watch").addEventListener("click",showPlayer);
+
 
 document.querySelectorAll("[data-close]").forEach(b=>b.addEventListener("click",closeModals));
 document.querySelectorAll(".modal-backdrop").forEach(m=>m.addEventListener("click",e=>{if(e.target===m)closeModals();}));
