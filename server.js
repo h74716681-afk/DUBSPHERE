@@ -1,6 +1,10 @@
 require("dotenv").config();
 const crypto = require("node:crypto");
 const path = require("node:path");
+const fs = require("node:fs");
+const multer = require("multer");
+const { S3Client, PutObjectCommand, GetObjectCommand } = require("@aws-sdk/client-s3");
+const { getSignedUrl } = require("@aws-sdk/s3-request-presigner");
 const express = require("express");
 const helmet = require("helmet");
 const cors = require("cors");
@@ -20,6 +24,9 @@ const pool = new Pool({
   connectionTimeoutMillis: 10000
 });
 const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
+const storageReady = Boolean(process.env.AWS_ACCESS_KEY_ID && process.env.AWS_SECRET_ACCESS_KEY && process.env.AWS_ENDPOINT_URL_S3 && process.env.S3_BUCKET);
+const s3 = storageReady ? new S3Client({ region: process.env.AWS_REGION || "ap-southeast-1", endpoint: process.env.AWS_ENDPOINT_URL_S3, forcePathStyle: true, credentials: { accessKeyId: process.env.AWS_ACCESS_KEY_ID, secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY } }) : null;
+const upload = multer({ dest: "/tmp/dubsphere-uploads", limits: { fileSize: 500 * 1024 * 1024 }, fileFilter: (_req, file, callback) => callback(null, ["video/mp4", "video/webm", "video/quicktime"].includes(file.mimetype)) });
 const PORT = Number(process.env.PORT || 3000);
 const COOKIE_NAME = "dubsphere_session";
 const SESSION_DAYS = 14;
@@ -353,6 +360,64 @@ app.post("/api/admin/access", requireUser, requireAdmin, async (req, res, next) 
     );
     res.json({ ok: true, action, email });
   } catch (error) { next(error); }
+});
+
+
+app.get("/api/admin/status", requireUser, (req, res) => {
+  const admins = (process.env.ADMIN_EMAILS || "").split(",").map((x) => x.trim().toLowerCase()).filter(Boolean);
+  res.json({ is_admin: admins.includes(req.user.email.toLowerCase()) });
+});
+
+app.get("/api/media/episodes", requireUser, async (req, res, next) => {
+  try {
+    const title = String(req.query.title || "").trim();
+    if (!title || title.length > 160) return res.status(400).json({ error: "A valid title is required" });
+    const result = await pool.query(
+      "SELECT id, title, season_number, episode_number, episode_name, storage_key FROM media_episodes WHERE title = $1 AND is_published = true ORDER BY season_number, episode_number",
+      [title]
+    );
+    const episodes = await Promise.all(result.rows.map(async (episode) => ({
+      id: episode.id, title: episode.title, season_number: episode.season_number,
+      episode_number: episode.episode_number, episode_name: episode.episode_name,
+      video_url: await getSignedUrl(s3, new GetObjectCommand({ Bucket: process.env.S3_BUCKET, Key: episode.storage_key }), { expiresIn: 3600 })
+    })));
+    res.json({ episodes });
+  } catch (error) { next(error); }
+});
+
+app.post("/api/admin/media/upload", requireUser, requireAdmin, (req, res, next) => {
+  if (!storageReady) return res.status(503).json({ error: "Video storage is not configured" });
+  upload.single("video")(req, res, async (uploadError) => {
+    if (uploadError) {
+      const status = uploadError.code === "LIMIT_FILE_SIZE" ? 413 : 400;
+      return res.status(status).json({ error: uploadError.code === "LIMIT_FILE_SIZE" ? "Video must be 500 MB or smaller" : "Choose an MP4, WebM, or MOV video file" });
+    }
+    const file = req.file;
+    try {
+      if (!file) return res.status(400).json({ error: "Select a video file" });
+      const title = String(req.body.title || "").trim();
+      const season = Number(req.body.season_number || 1);
+      const episode = Number(req.body.episode_number);
+      const name = String(req.body.episode_name || "").trim().slice(0, 120);
+      const published = req.body.is_published === "true";
+      if (!title || title.length > 160 || !Number.isInteger(season) || season < 1 || season > 99 || !Number.isInteger(episode) || episode < 1 || episode > 999) {
+        return res.status(400).json({ error: "Enter a title, valid season, and episode number" });
+      }
+      const ext = ({ "video/mp4": "mp4", "video/webm": "webm", "video/quicktime": "mov" })[file.mimetype];
+      if (!ext) return res.status(400).json({ error: "Unsupported video format" });
+      const key = "episodes/" + crypto.randomUUID() + "." + ext;
+      await s3.send(new PutObjectCommand({ Bucket: process.env.S3_BUCKET, Key: key, Body: fs.createReadStream(file.path), ContentLength: file.size, ContentType: file.mimetype }));
+      const saved = await pool.query(
+        "INSERT INTO media_episodes (title, season_number, episode_number, episode_name, storage_key, content_type, size_bytes, is_published, created_by) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id,title,season_number,episode_number,episode_name,is_published",
+        [title, season, episode, name, key, file.mimetype, file.size, published, req.user.id]
+      );
+      res.status(201).json({ ok: true, episode: saved.rows[0] });
+    } catch (error) {
+      next(error);
+    } finally {
+      if (file) fs.promises.unlink(file.path).catch(() => {});
+    }
+  });
 });
 
 app.use(express.static(path.join(__dirname)));
