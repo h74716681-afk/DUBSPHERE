@@ -540,6 +540,95 @@ app.post("/api/admin/media/upload", requireUser, requireAdmin, (req, res, next) 
   });
 });
 
+
+async function teamAvatarUrl(key) { return posterUrl(key); }
+app.get("/api/team", async (_req,res,next) => {
+  try {
+    const result = await pool.query("SELECT id, display_name, role, bio, email, avatar_key, joined_at FROM team_members WHERE is_visible=true ORDER BY CASE role WHEN 'Owner' THEN 1 WHEN 'Admin' THEN 2 WHEN 'Manager' THEN 3 WHEN 'Editor' THEN 4 ELSE 5 END, display_name");
+    const members = await Promise.all(result.rows.map(async m => ({...m, avatar_url: await teamAvatarUrl(m.avatar_key)})));
+    res.json({members});
+  } catch(error){next(error);}
+});
+app.get("/api/admin/team", requireUser, requireAdmin, async (_req,res,next) => {
+  try {
+    const result = await pool.query("SELECT id, display_name, role, bio, email, avatar_key, joined_at, is_visible FROM team_members ORDER BY created_at DESC");
+    const members = await Promise.all(result.rows.map(async m => ({...m, avatar_url: await teamAvatarUrl(m.avatar_key)})));
+    res.json({members});
+  } catch(error){next(error);}
+});
+const teamAvatarUpload = multer({dest:"/tmp/dubsphere-uploads", limits:{fileSize:5*1024*1024}, fileFilter:(_req,file,cb)=>cb(null,["image/jpeg","image/png","image/webp"].includes(file.mimetype))});
+app.post("/api/admin/team", requireUser, requireAdmin, (req,res,next) => {
+ teamAvatarUpload.single("avatar")(req,res,async uploadError=>{
+  if(uploadError) return res.status(uploadError.code==="LIMIT_FILE_SIZE"?413:400).json({error:uploadError.code==="LIMIT_FILE_SIZE"?"Profile photo must be 5 MB or smaller":"Choose JPG, PNG, or WebP"});
+  const file=req.file; let key=null;
+  try{
+   const id=String(req.body.id||"").trim();
+   const name=String(req.body.display_name||"").trim().slice(0,100);
+   const role=String(req.body.role||"Student").trim();
+   const bio=String(req.body.bio||"").trim().slice(0,500);
+   const email=String(req.body.email||"").trim().toLowerCase().slice(0,254)||null;
+   const visible=req.body.is_visible!=="false";
+   const roles=["Owner","Admin","Manager","Editor","Dubber","Student","Sound Designer","Writer"];
+   if(!name||!roles.includes(role)) return res.status(400).json({error:"Enter a name and choose a valid team role"});
+   if(file){
+    if(!storageReady)return res.status(503).json({error:"Profile photo storage is not configured"});
+    const ext=({"image/jpeg":"jpg","image/png":"png","image/webp":"webp"})[file.mimetype];
+    key="team/"+crypto.randomUUID()+"."+ext;
+    await s3.send(new PutObjectCommand({Bucket:process.env.S3_BUCKET,Key:key,Body:fs.createReadStream(file.path),ContentLength:file.size,ContentType:file.mimetype}));
+   }
+   let saved;
+   if(id){
+    const old=await pool.query("SELECT avatar_key FROM team_members WHERE id=$1",[id]);
+    if(!old.rowCount)return res.status(404).json({error:"Team member not found"});
+    saved=await pool.query("UPDATE team_members SET display_name=$2,role=$3,bio=$4,email=$5,avatar_key=COALESCE($6,avatar_key),is_visible=$7,updated_at=now() WHERE id=$1 RETURNING id,display_name,role,bio,email,avatar_key,joined_at,is_visible",[id,name,role,bio,email,key,visible]);
+    if(key&&old.rows[0].avatar_key)await s3.send(new DeleteObjectCommand({Bucket:process.env.S3_BUCKET,Key:old.rows[0].avatar_key})).catch(()=>{});
+   }else{
+    saved=await pool.query("INSERT INTO team_members(display_name,role,bio,email,avatar_key,is_visible) VALUES($1,$2,$3,$4,$5,$6) RETURNING id,display_name,role,bio,email,avatar_key,joined_at,is_visible",[name,role,bio,email,key,visible]);
+   }
+   const m=saved.rows[0];res.status(201).json({ok:true,member:{...m,avatar_url:await teamAvatarUrl(m.avatar_key)}});
+  }catch(error){if(key&&storageReady)await s3.send(new DeleteObjectCommand({Bucket:process.env.S3_BUCKET,Key:key})).catch(()=>{});next(error);}
+  finally{if(file)fs.promises.unlink(file.path).catch(()=>{});}
+ });
+});
+app.delete("/api/admin/team/:id", requireUser, requireAdmin, async(req,res,next)=>{
+ try{
+  const found=await pool.query("SELECT avatar_key FROM team_members WHERE id=$1",[req.params.id]);
+  if(!found.rowCount)return res.status(404).json({error:"Team member not found"});
+  await pool.query("DELETE FROM team_members WHERE id=$1",[req.params.id]);
+  if(storageReady&&found.rows[0].avatar_key)await s3.send(new DeleteObjectCommand({Bucket:process.env.S3_BUCKET,Key:found.rows[0].avatar_key})).catch(()=>{});
+  res.json({ok:true});
+ }catch(error){next(error);}
+});
+app.get("/api/media/episodes/:id/credits", requireUser, async(req,res,next)=>{
+ try{
+  const result=await pool.query("SELECT c.id,c.character_name,c.credit_role,c.sort_order,m.id AS member_id,m.display_name,m.role,m.avatar_key FROM episode_credits c LEFT JOIN team_members m ON m.id=c.member_id JOIN media_episodes e ON e.id=c.episode_id WHERE c.episode_id=$1 AND (e.is_published=true OR $2::boolean) ORDER BY c.sort_order,c.id",[req.params.id,isAdminEmail(req.user.email)]);
+  const credits=await Promise.all(result.rows.map(async c=>({...c,avatar_url:await teamAvatarUrl(c.avatar_key)})));
+  res.json({credits});
+ }catch(error){next(error);}
+});
+app.put("/api/admin/media/episodes/:id/credits", requireUser, requireAdmin, async(req,res,next)=>{
+ try{
+  const episode=await pool.query("SELECT id FROM media_episodes WHERE id=$1",[req.params.id]);
+  if(!episode.rowCount)return res.status(404).json({error:"Episode not found"});
+  const credits=Array.isArray(req.body?.credits)?req.body.credits:[];
+  if(credits.length>40)return res.status(400).json({error:"Maximum 40 credits per episode"});
+  const client=await pool.connect();
+  try{
+   await client.query("BEGIN");
+   await client.query("DELETE FROM episode_credits WHERE episode_id=$1",[req.params.id]);
+   for(let i=0;i<credits.length;i++){
+    const item=credits[i]||{}, character=String(item.character_name||"").trim().slice(0,100), role=String(item.credit_role||"Voice");
+    const memberId=item.member_id||null;
+    if(!character||!["Voice","Editor","Director","Sound Design","Script","Mixing","Other"].includes(role))throw new Error("Each credit needs a character/task name and valid role");
+    if(memberId){const m=await client.query("SELECT id FROM team_members WHERE id=$1",[memberId]);if(!m.rowCount)throw new Error("Selected team member was not found");}
+    await client.query("INSERT INTO episode_credits(episode_id,character_name,member_id,credit_role,sort_order) VALUES($1,$2,$3,$4,$5)",[req.params.id,character,memberId,role,i]);
+   }
+   await client.query("COMMIT");
+  }catch(error){await client.query("ROLLBACK");throw error;}finally{client.release();}
+  res.json({ok:true,count:credits.length});
+ }catch(error){if(error.message.includes("credit")||error.message.includes("team member"))return res.status(400).json({error:error.message});next(error);}
+});
+
 // Dedicated page routes: keep product areas separate instead of stacking every tool in one page.
 app.get("/", (_req, res) => res.sendFile(path.join(__dirname, "index.html")));
 app.get("/explore", (_req, res) => res.sendFile(path.join(__dirname, "explore.html")));
@@ -547,6 +636,7 @@ app.get("/anime/:title", (_req, res) => res.sendFile(path.join(__dirname, "anime
 app.get("/watch", (_req, res) => res.sendFile(path.join(__dirname, "watch.html")));
 app.get("/account", (_req, res) => res.sendFile(path.join(__dirname, "account.html")));
 app.get("/studio", (_req, res) => res.sendFile(path.join(__dirname, "studio.html")));
+app.get("/team", (_req, res) => res.sendFile(path.join(__dirname, "team.html")));
 app.use(express.static(path.join(__dirname)));
 app.get("*", (req, res, next) => {
   if (req.path.startsWith("/api/")) return next();
@@ -573,6 +663,28 @@ async function initializeMediaLibrary(){
   season_name VARCHAR(100) NOT NULL DEFAULT '',
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   PRIMARY KEY (title, season_number)
+ )`);
+
+ await pool.query(`CREATE TABLE IF NOT EXISTS team_members (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  display_name VARCHAR(100) NOT NULL,
+  role VARCHAR(40) NOT NULL DEFAULT 'Student',
+  bio VARCHAR(500) NOT NULL DEFAULT '',
+  email VARCHAR(254),
+  avatar_key TEXT,
+  is_visible BOOLEAN NOT NULL DEFAULT TRUE,
+  joined_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+ )`);
+ await pool.query(`CREATE TABLE IF NOT EXISTS episode_credits (
+  id BIGSERIAL PRIMARY KEY,
+  episode_id BIGINT NOT NULL REFERENCES media_episodes(id) ON DELETE CASCADE,
+  character_name VARCHAR(100) NOT NULL,
+  member_id UUID REFERENCES team_members(id) ON DELETE SET NULL,
+  credit_role VARCHAR(30) NOT NULL DEFAULT 'Voice',
+  sort_order INTEGER NOT NULL DEFAULT 0,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
  )`);
  await pool.query(`INSERT INTO media_titles (title) SELECT DISTINCT title FROM media_episodes ON CONFLICT (title) DO NOTHING`);
  await pool.query(`INSERT INTO media_seasons (title, season_number) SELECT DISTINCT title, season_number FROM media_episodes ON CONFLICT (title, season_number) DO NOTHING`);
