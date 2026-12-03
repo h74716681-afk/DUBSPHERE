@@ -839,6 +839,7 @@ app.get("/explore", (_req, res) => res.sendFile(path.join(__dirname, "explore.ht
 app.get("/anime/:title", (_req, res) => res.sendFile(path.join(__dirname, "anime.html")));
 app.get("/watch", (_req, res) => res.sendFile(path.join(__dirname, "watch.html")));
 app.get("/account", (_req, res) => res.sendFile(path.join(__dirname, "account.html")));
+app.get("/schedule", (_req, res) => res.sendFile(path.join(__dirname, "schedule.html")));
 app.get("/studio", (_req, res) => res.sendFile(path.join(__dirname, "studio.html")));
 app.get("/team", (_req, res) => res.sendFile(path.join(__dirname, "team.html")));
 app.use(express.static(path.join(__dirname)));
