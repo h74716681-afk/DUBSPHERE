@@ -1,9 +1,4 @@
-const titles=[
- {id:1,title:"Crimson Horizon",genre:"Action",type:"Original concept",status:"Coming soon",art:"紅",className:"art-crimson",description:"A sample catalogue entry showing how DUBSPHERE titles will be presented. Replace this placeholder with a cleared Hindi fan-dub release.",year:"—",audio:"Hindi fan dub"},
- {id:2,title:"Dreambound",genre:"Fantasy",type:"Original concept",status:"Coming soon",art:"夢",className:"art-dream",description:"A fantasy placeholder for the catalogue layout. Episode details, credits, and playback will be added when the title is ready and authorized.",year:"—",audio:"Hindi fan dub"},
- {id:3,title:"Echoes After Dark",genre:"Mystery",type:"Original concept",status:"Coming soon",art:"夜",className:"art-night",description:"A mystery placeholder. The final page will show synopsis, season and episode lists, voice cast, and release information.",year:"—",audio:"Hindi fan dub"},
- {id:4,title:"The Last Ember",genre:"Drama",type:"Original concept",status:"Coming soon",art:"炎",className:"art-ember",description:"A drama placeholder demonstrating the DUBSPHERE title detail experience. No video is available in this preview.",year:"—",audio:"Hindi fan dub"}
-];
+let titles=[];
 const grid=document.querySelector("#anime-grid");
 const filters=document.querySelector("#filters");
 const searchPanel=document.querySelector("#search-panel");
@@ -11,21 +6,34 @@ const searchInput=document.querySelector("#search-input");
 const toast=document.querySelector("#toast");
 let activeFilter="All";
 let toastTimer;
+let isAdmin=false;
 function notify(message){toast.textContent=message;toast.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove("show"),2800);}
 function renderTitles(){
  const query=(searchInput?.value||"").trim().toLowerCase();
- const visible=titles.filter(t=>(activeFilter==="All"||t.genre===activeFilter)&&(!query||[t.title,t.genre,t.type].join(" ").toLowerCase().includes(query)));
- grid.innerHTML=visible.map(t=>`<article class="anime-card" data-id="${t.id}">
-  <button class="poster-card ${t.className}" data-open="${t.id}" aria-label="View ${t.title}">
-   <span class="poster-number">DS / 0${t.id}</span><span class="poster-art">${t.art}</span><span class="poster-caption">DUBSPHERE PREVIEW TITLE</span><span class="poster-status">COMING SOON</span>
+ const visible=titles.filter(t=>!query||t.title.toLowerCase().includes(query));
+ grid.innerHTML=visible.map((t,index)=>`<article class="anime-card" data-title="${escapeHtml(t.title)}">
+  <button class="poster-card art-dynamic" data-open="${escapeHtml(t.title)}" aria-label="View ${escapeHtml(t.title)}">
+   <span class="poster-number">DS / ${String(index+1).padStart(2,"0")}</span><span class="poster-art">映</span><span class="poster-caption">DUBSPHERE ANIME</span><span class="poster-status">AVAILABLE</span>
   </button>
-  <div class="card-meta"><div><h3>${t.title}</h3><p>${t.genre} · Hindi fan dub</p></div><span class="quality-tag">SOON</span></div>
+  <div class="card-meta"><div><h3>${escapeHtml(t.title)}</h3><p>Anime · Hindi fan dub</p></div><span class="quality-tag">OPEN ↗</span></div>
  </article>`).join("");
- if(!visible.length)grid.innerHTML='<p class="empty-state">No titles match your search.</p>';
+ if(!visible.length)grid.innerHTML='<p class="empty-state">No anime added yet. New anime will appear here after the first episode is uploaded.</p>';
+}
+function escapeHtml(value){return String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));}
+async function loadCatalogue(){
+ try{
+  let response=await fetch("/api/media/catalogue",{credentials:"same-origin"});
+  if(!response.ok)throw new Error("Catalogue unavailable");
+  let data=await response.json();titles=data.titles||[];
+  if(currentUser){
+   try{const adminResponse=await fetch("/api/admin/media/catalogue",{credentials:"same-origin"});if(adminResponse.ok){const adminData=await adminResponse.json();titles=adminData.titles||titles;isAdmin=true;}else{isAdmin=false;}}catch{isAdmin=false;}
+  }else{isAdmin=false;}
+  renderTitles();
+ }catch(error){grid.innerHTML='<p class="empty-state">Anime catalogue could not load. Refresh and try again.</p>';}
 }
 function openModal(id){const modal=document.querySelector(id);modal.classList.add("open");modal.setAttribute("aria-hidden","false");document.body.classList.add("modal-open");}
 function closeModals(){document.querySelectorAll(".modal-backdrop").forEach(m=>{m.classList.remove("open");m.setAttribute("aria-hidden","true");});document.body.classList.remove("modal-open");}
-grid.addEventListener("click",e=>{const button=e.target.closest("[data-open]");if(!button)return;const t=titles.find(x=>x.id===Number(button.dataset.open));if(!t)return;selectedTitle=t;document.querySelector("#detail-art").className="detail-art "+t.className;document.querySelector("#detail-art").textContent=t.art;document.querySelector("#detail-category").textContent=t.genre+" / "+t.type;document.querySelector("#detail-title").textContent=t.title;document.querySelector("#detail-description").textContent=t.description;document.querySelector("#detail-meta").textContent=t.audio+" · "+t.status;t.videoUrl=null;t.contentId=null;t.playerTitle=null;loadEpisodes(t);openModal("#detail-modal");});
+grid.addEventListener("click",e=>{const button=e.target.closest("[data-open]");if(!button)return;const t=titles.find(x=>x.title===button.dataset.open);if(!t)return;selectedTitle={...t,videoUrl:null,contentId:null,playerTitle:null};document.querySelector("#detail-art").className="detail-art art-dynamic";document.querySelector("#detail-art").textContent="映";document.querySelector("#detail-category").textContent="DUBSPHERE / HINDI FAN DUB";document.querySelector("#detail-title").textContent=t.title;document.querySelector("#detail-description").textContent="Explore available seasons and episodes of this anime.";document.querySelector("#detail-meta").textContent="Hindi fan dub";document.querySelector("#delete-anime").hidden=!isAdmin;loadEpisodes(t);openModal("#detail-modal");});
 filters.addEventListener("click",e=>{const b=e.target.closest("[data-filter]");if(!b)return;activeFilter=b.dataset.filter;filters.querySelectorAll(".filter").forEach(x=>x.classList.toggle("active",x===b));renderTitles();});
 document.querySelector("#search-toggle").addEventListener("click",()=>{searchPanel.classList.add("open");searchInput.focus();});
 document.querySelector("#search-close").addEventListener("click",()=>{searchPanel.classList.remove("open");searchInput.value="";renderTitles();});
@@ -83,7 +91,7 @@ async function logoutUser(){
  try{
   const response=await fetch("/api/auth/logout",{method:"POST",credentials:"same-origin"});
   if(!response.ok)throw new Error("Logout failed");
-  currentUser=null;accountInfo=null;updateAuthUI();notify("You have signed out.");
+  currentUser=null;accountInfo=null;isAdmin=false;updateAuthUI();loadCatalogue();notify("You have signed out.");
  }catch{notify("Could not sign out. Try again.");}
 }
 async function handleGoogleCredential(response){
@@ -91,7 +99,7 @@ async function handleGoogleCredential(response){
   const result=await fetch("/api/auth/google",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({credential:response.credential})});
   const data=await result.json();
   if(!result.ok)throw new Error(data.error||"Google sign-in failed");
-  currentUser=data.user;updateAuthUI();closeModals();notify("Welcome to DUBSPHERE, "+(currentUser.display_name||"member")+"!");
+  currentUser=data.user;updateAuthUI();closeModals();loadCatalogue();notify("Welcome to DUBSPHERE, "+(currentUser.display_name||"member")+"!");
  }catch(error){notify(error.message||"Sign-in failed. Please try again.");}
 }
 async function initializeAuth(){
@@ -109,7 +117,7 @@ async function initializeAuth(){
   };
   waitForGoogle();
   const me=await fetch("/api/me",{credentials:"same-origin"});
-  if(me.ok){const data=await me.json();currentUser=data.user;updateAuthUI();}
+  if(me.ok){const data=await me.json();currentUser=data.user;updateAuthUI();loadCatalogue();}
  }catch(error){console.error("Auth initialization failed",error);}
 }
 document.querySelector("#login-open").addEventListener("click",async()=>{
@@ -118,7 +126,7 @@ document.querySelector("#login-open").addEventListener("click",async()=>{
  menu.hidden=!menu.hidden;
  document.querySelector("#login-open").setAttribute("aria-expanded",String(!menu.hidden));
  if(!menu.hidden&&!accountInfo)await loadAccountInfo();
- if(!menu.hidden){try{const r=await fetch("/api/admin/status",{credentials:"same-origin"});const d=await r.json();menu.querySelector("#account-admin").hidden=!d.is_admin;}catch{menu.querySelector("#account-admin").hidden=true;}}
+ if(!menu.hidden){try{const r=await fetch("/api/admin/status",{credentials:"same-origin"});const d=await r.json();menu.querySelector("#account-admin").hidden=!d.is_admin;isAdmin=Boolean(d.is_admin);}catch{menu.querySelector("#account-admin").hidden=true;}}
 });
 document.addEventListener("click",event=>{
  if(!accountMenu||accountMenu.hidden)return;
@@ -135,17 +143,26 @@ document.querySelector("#join-button").addEventListener("click",()=>{openModal("
 let selectedTitle=null;
 let availableEpisodes=[];
 async function loadEpisodes(title){
- const list=document.querySelector("#episode-list");list.textContent="Loading episodes…";
+ const list=document.querySelector("#episode-list");list.textContent="Loading seasons and episodes…";
  try{
   const response=await fetch("/api/media/episodes?title="+encodeURIComponent(title.title),{credentials:"same-origin"});
   if(!response.ok)throw new Error("Episodes unavailable");
   const data=await response.json();availableEpisodes=data.episodes||[];list.innerHTML="";
   if(!availableEpisodes.length){list.textContent="No episodes uploaded yet.";return;}
-  availableEpisodes.forEach(ep=>{const button=document.createElement("button");button.type="button";button.className="episode-choice";button.dataset.episodeId=ep.id;button.textContent="S"+ep.season_number+" · E"+ep.episode_number+(ep.episode_name?" — "+ep.episode_name:"");list.appendChild(button);});
+  const seasons=[...new Set(availableEpisodes.map(ep=>Number(ep.season_number)))].sort((a,b)=>a-b);
+  seasons.forEach(season=>{
+   const heading=document.createElement("h3");heading.className="season-heading";heading.textContent="Season "+season;list.appendChild(heading);
+   availableEpisodes.filter(ep=>Number(ep.season_number)===season).forEach(ep=>{
+    const row=document.createElement("div");row.className="episode-row";
+    const button=document.createElement("button");button.type="button";button.className="episode-choice";button.dataset.episodeId=ep.id;button.textContent="Episode "+ep.episode_number+(ep.episode_name?" — "+ep.episode_name:"");row.appendChild(button);
+    if(isAdmin){const del=document.createElement("button");del.type="button";del.className="episode-delete";del.dataset.deleteEpisode=ep.id;del.textContent="Delete";row.appendChild(del);}
+    list.appendChild(row);
+   });
+  });
  }catch{list.textContent="Sign in to load available episodes.";}
 }
 document.querySelector("#episode-list").addEventListener("click",event=>{
- const button=event.target.closest("[data-episode-id]");if(!button)return;
+ const deleteButton=event.target.closest("[data-delete-episode]");if(deleteButton){deleteEpisode(deleteButton.dataset.deleteEpisode);return;}const button=event.target.closest("[data-episode-id]");if(!button)return;
  const episode=availableEpisodes.find(item=>item.id===button.dataset.episodeId);if(!episode)return;
  selectedTitle.videoUrl=episode.video_url;selectedTitle.contentId=episode.id;
  selectedTitle.playerTitle=selectedTitle.title+" · S"+episode.season_number+" E"+episode.episode_number;
@@ -221,7 +238,7 @@ if(uploadForm){
   const xhr=new XMLHttpRequest();xhr.open("POST","/api/admin/media/upload");xhr.withCredentials=true;
   xhr.upload.onprogress=e=>{if(e.lengthComputable){const pct=Math.round(e.loaded/e.total*100);bar.style.width=pct+"%";status.textContent="Uploading… "+pct+"%";}};
   xhr.onload=()=>{submit.disabled=false;let result={};try{result=JSON.parse(xhr.responseText);}catch{}
-   if(xhr.status>=200&&xhr.status<300){status.textContent="Uploaded: "+result.episode.title+" · S"+result.episode.season_number+" E"+result.episode.episode_number;notify("Episode uploaded successfully.");uploadForm.reset();bar.style.width="100%";}
+   if(xhr.status>=200&&xhr.status<300){status.textContent="Uploaded: "+result.episode.title+" · S"+result.episode.season_number+" E"+result.episode.episode_number;notify("Episode uploaded successfully.");uploadForm.reset();bar.style.width="100%";loadCatalogue();}
    else{status.textContent=result.error||"Upload failed. Try again.";notify(status.textContent);}
   };
   xhr.onerror=()=>{submit.disabled=false;status.textContent="Network error. Check your connection and retry.";};xhr.send(data);
@@ -230,10 +247,18 @@ if(uploadForm){
 
 
 
+async function deleteEpisode(id){
+ if(!isAdmin||!confirm("Delete this episode and its stored video permanently?"))return;
+ try{const r=await fetch("/api/admin/media/episodes/"+encodeURIComponent(id),{method:"DELETE",credentials:"same-origin"});const d=await r.json();if(!r.ok)throw new Error(d.error||"Delete failed");notify("Episode deleted.");await loadEpisodes(selectedTitle);await loadCatalogue();}catch(e){notify(e.message);}
+}
+document.querySelector("#delete-anime").addEventListener("click",async()=>{
+ if(!isAdmin||!selectedTitle||!confirm('Delete "'+selectedTitle.title+'" and ALL its seasons, episodes, and stored videos? This cannot be undone.'))return;
+ try{const r=await fetch("/api/admin/media/titles",{method:"DELETE",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({title:selectedTitle.title})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Delete failed");notify("Anime and all its episodes deleted.");closeModals();selectedTitle=null;await loadCatalogue();}catch(e){notify(e.message);}
+});
 document.querySelectorAll("[data-close]").forEach(b=>b.addEventListener("click",closeModals));
 document.querySelectorAll(".modal-backdrop").forEach(m=>m.addEventListener("click",e=>{if(e.target===m)closeModals();}));
 document.querySelector("#search-toggle").setAttribute("aria-label","Search titles");
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeModals();searchPanel.classList.remove("open");}});
 document.querySelector("#year").textContent=new Date().getFullYear();
-renderTitles();
+loadCatalogue();
 initializeAuth();

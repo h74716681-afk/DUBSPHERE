@@ -3,7 +3,7 @@ const crypto = require("node:crypto");
 const path = require("node:path");
 const fs = require("node:fs");
 const multer = require("multer");
-const { S3Client, PutObjectCommand, GetObjectCommand } = require("@aws-sdk/client-s3");
+const { S3Client, PutObjectCommand, GetObjectCommand, DeleteObjectCommand } = require("@aws-sdk/client-s3");
 const { getSignedUrl } = require("@aws-sdk/s3-request-presigner");
 const express = require("express");
 const helmet = require("helmet");
@@ -107,9 +107,12 @@ async function requireUser(req, res, next) {
     next(error);
   }
 }
-function requireAdmin(req, res, next) {
+function isAdminEmail(email) {
   const admins = (process.env.ADMIN_EMAILS || "").split(",").map((x) => x.trim().toLowerCase()).filter(Boolean);
-  if (!admins.includes(req.user.email.toLowerCase())) return res.status(403).json({ error: "Admin access required" });
+  return admins.includes(String(email || "").toLowerCase());
+}
+function requireAdmin(req, res, next) {
+  if (!isAdminEmail(req.user.email)) return res.status(403).json({ error: "Admin access required" });
   next();
 }
 async function getEntitlement(client, userId) {
@@ -368,21 +371,63 @@ app.get("/api/admin/status", requireUser, (req, res) => {
   res.json({ is_admin: admins.includes(req.user.email.toLowerCase()) });
 });
 
+app.get("/api/media/catalogue", async (_req, res, next) => {
+  try {
+    const result = await pool.query("SELECT DISTINCT title FROM media_episodes WHERE is_published = true ORDER BY title");
+    res.json({ titles: result.rows });
+  } catch (error) { next(error); }
+});
+
+app.get("/api/admin/media/catalogue", requireUser, requireAdmin, async (_req, res, next) => {
+  try {
+    const result = await pool.query("SELECT DISTINCT title FROM media_episodes ORDER BY title");
+    res.json({ titles: result.rows });
+  } catch (error) { next(error); }
+});
+
 app.get("/api/media/episodes", requireUser, async (req, res, next) => {
   if (!storageReady) return res.status(503).json({ error: "Video storage is not configured" });
   try {
     const title = String(req.query.title || "").trim();
     if (!title || title.length > 160) return res.status(400).json({ error: "A valid title is required" });
     const result = await pool.query(
-      "SELECT id, title, season_number, episode_number, episode_name, storage_key FROM media_episodes WHERE title = $1 AND is_published = true ORDER BY season_number, episode_number",
-      [title]
+      "SELECT id, title, season_number, episode_number, episode_name, storage_key, is_published FROM media_episodes WHERE title = $1 AND ($2::boolean OR is_published = true) ORDER BY season_number, episode_number",
+      [title, isAdminEmail(req.user.email)]
     );
     const episodes = await Promise.all(result.rows.map(async (episode) => ({
       id: episode.id, title: episode.title, season_number: episode.season_number,
-      episode_number: episode.episode_number, episode_name: episode.episode_name,
+      episode_number: episode.episode_number, episode_name: episode.episode_name, is_published: episode.is_published,
       video_url: await getSignedUrl(s3, new GetObjectCommand({ Bucket: process.env.S3_BUCKET, Key: episode.storage_key }), { expiresIn: 3600 })
     })));
     res.json({ episodes });
+  } catch (error) { next(error); }
+});
+
+app.delete("/api/admin/media/episodes/:id", requireUser, requireAdmin, async (req, res, next) => {
+  try {
+    const found = await pool.query("SELECT id, storage_key FROM media_episodes WHERE id = $1", [req.params.id]);
+    if (!found.rowCount) return res.status(404).json({ error: "Episode not found" });
+    if (storageReady && found.rows[0].storage_key) {
+      await s3.send(new DeleteObjectCommand({ Bucket: process.env.S3_BUCKET, Key: found.rows[0].storage_key }));
+    }
+    await pool.query("DELETE FROM media_episodes WHERE id = $1", [req.params.id]);
+    res.json({ ok: true });
+  } catch (error) { next(error); }
+});
+
+app.delete("/api/admin/media/titles", requireUser, requireAdmin, async (req, res, next) => {
+  try {
+    const title = String(req.body?.title || "").trim();
+    if (!title || title.length > 160) return res.status(400).json({ error: "A valid anime title is required" });
+    const found = await pool.query("SELECT id, storage_key FROM media_episodes WHERE title = $1", [title]);
+    if (!found.rowCount) return res.status(404).json({ error: "Anime not found" });
+    if (storageReady) {
+      for (const episode of found.rows) {
+        if (episode.storage_key) await s3.send(new DeleteObjectCommand({ Bucket: process.env.S3_BUCKET, Key: episode.storage_key }));
+      }
+    }
+    await pool.query("DELETE FROM media_episodes WHERE title = $1", [title]);
+    res.json({ ok: true, deleted_episodes: found.rowCount });
   } catch (error) { next(error); }
 });
 

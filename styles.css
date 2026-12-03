@@ -89,3 +89,12 @@ body.modal-open{overflow:hidden}
 .episode-list{display:grid;gap:8px;margin:16px 0;max-height:180px;overflow:auto}
 .episode-choice{background:#1b171d;border:1px solid #40353d;color:#f4eef2;padding:12px;text-align:left;font-size:10px}
 .episode-choice:hover{border-color:var(--red);background:#28171d}
+
+/* Dynamic anime catalogue and admin deletion controls */
+.art-dynamic{background:radial-gradient(ellipse at 50% 40%,#9d2635,#35141f 52%,#100d12 88%)}
+.season-heading{font:700 12px var(--display);letter-spacing:.08em;color:#f18a90;margin:10px 0 2px}
+.episode-row{display:flex;align-items:center;gap:8px}
+.episode-row .episode-choice{flex:1;min-width:0}
+.episode-delete,.danger-button{background:#32151b;border:1px solid #8d3441;color:#ffdfe1;padding:11px 13px;font-size:9px;font-weight:700}
+.danger-button{margin-top:12px}
+.episode-delete:hover,.danger-button:hover{background:#54202a}
