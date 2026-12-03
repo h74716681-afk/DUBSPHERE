@@ -239,7 +239,7 @@ body.modal-open{overflow:hidden}
 .poster-status{transition:letter-spacing .25s}
 .anime-card:hover .poster-status{letter-spacing:.12em}
 @media(max-width:700px){
- .mobile-dock{display:grid;position:fixed;z-index:24;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));grid-template-columns:repeat(4,1fr);padding:8px 6px;background:#171419ed;border:1px solid #ffffff20;border-radius:16px;box-shadow:0 12px 45px #000b;backdrop-filter:blur(18px)}
+ .mobile-dock{display:grid;position:fixed;z-index:24;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));grid-template-columns:repeat(5,1fr);padding:8px 6px;background:#171419ed;border:1px solid #ffffff20;border-radius:16px;box-shadow:0 12px 45px #000b;backdrop-filter:blur(18px)}
  .mobile-dock a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#8e8791;padding:4px 0}
  .mobile-dock a>span{font-size:20px;line-height:1.1}
  .mobile-dock a>small{font-size:9px;letter-spacing:.04em}
