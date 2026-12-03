@@ -9,7 +9,14 @@ function fmt(sec){sec=Math.max(0,Number(sec)||0);return Math.floor(sec/60)+"m "+
 function shell(){
  $("#site-header").innerHTML='<header class="topbar"><a class="brand" href="/" aria-label="DUBSPHERE home"><span class="brand-mark">D<span>✦</span></span><span>DUB<span>SPHERE</span></span></a><nav class="desktop-nav"><a href="/" '+(page==="home"?'class="active"':"")+'>Home</a><a href="/explore" '+(page==="explore"||page==="anime"?'class="active"':"")+'>Explore</a><a href="/account" '+(page==="account"?'class="active"':"")+'>Membership</a></nav><div class="top-actions"><a class="header-link" href="/studio" id="studio-nav" hidden>Studio</a><a class="login-button" href="/account" id="header-account">Sign in <span>↗</span></a></div></header>';
  $("#site-footer").insertAdjacentHTML("beforebegin",'<nav class="mobile-dock" aria-label="Main navigation"><a href="/" '+(page==="home"?'class="active"':"")+'><span>⌂</span><small>Home</small></a><a href="/explore" '+(page==="explore"||page==="anime"?'class="active"':"")+'><span>⌕</span><small>Explore</small></a><a href="/explore?filter=my-list"><span>♡</span><small>My List</small></a><a href="/account" '+(page==="account"?'class="active"':"")+'><span>◉</span><small>Account</small></a></nav>');
- $("#site-footer").innerHTML='<footer><a class="brand" href="/"><span class="brand-mark">D<span>✦</span></span><span>DUB<span>SPHERE</span></span></a><p>Made for fans. Spoken in Hindi.</p><div><a href="/explore">Explore</a><a href="/account">Membership</a><a href="mailto:saibhavsar893@gmail.com">Support</a></div><small>© '+new Date().getFullYear()+' DUBSPHERE. Fan-made platform.</small></footer>';
+ $("#site-footer").innerHTML='<footer><a class="brand" href="/"><span class="brand-mark">D<span>✦</span></span><span>DUB<span>SPHERE</span></span></a><p>Made for fans. Spoken in Hindi.</p><div><a href="/explore">Explore</a><a href="/account">Membership</a><a href="/team">Our Team</a><a href="saibhavsar893@gmail.com">Support</a></div><small>© '+new Date().getFullYear()+' DUBSPHERE. Fan-made platform.</small></footer>';
+}
+function welcomeIntro(){
+ if(sessionStorage.getItem("dubsphere_intro_seen"))return;
+ sessionStorage.setItem("dubsphere_intro_seen","1");
+ const intro=document.createElement("div");intro.className="welcome-intro";intro.innerHTML='<div class="welcome-core"><span>D<span>✦</span></span><strong>DUBSPHERE</strong><small>ANIME · IN OUR VOICE</small></div>';
+ document.body.appendChild(intro);requestAnimationFrame(()=>intro.classList.add("welcome-show"));
+ setTimeout(()=>{intro.classList.add("welcome-hide");setTimeout(()=>intro.remove(),700);},1900);
 }
 function openLogin(){const m=$("#login-modal");m.hidden=false;m.classList.add("open");m.setAttribute("aria-hidden","false");}
 function closeLogin(){const m=$("#login-modal");m.classList.remove("open");m.hidden=true;m.setAttribute("aria-hidden","true");}
@@ -97,6 +104,14 @@ async function animePage(){
   root.innerHTML='<p class="empty-state">'+esc(e.message)+'</p>';
  }
 }
+async function renderEpisodeCredits(id){
+ const target=$("#episode-credits");if(!target)return;
+ try{const d=await api("/api/media/episodes/"+encodeURIComponent(id)+"/credits");const credits=d.credits||[];
+  const voice=credits.filter(c=>c.credit_role==="Voice"),crew=credits.filter(c=>c.credit_role!=="Voice");
+  const person=c=>'<div class="credit-person">'+(c.avatar_url?'<img src="'+esc(c.avatar_url)+'" alt="">':'<span class="credit-fallback">'+esc((c.display_name||"?").slice(0,1))+'</span>')+'<div><strong>'+esc(c.character_name)+'</strong><small>'+esc(c.display_name||"Unassigned")+'</small></div></div>';
+  target.innerHTML=credits.length?'<section class="credits-panel"><p class="eyebrow">THE PEOPLE BEHIND THIS EPISODE</p><h2>Voice <em>cast.</em></h2><div class="credits-grid">'+voice.map(person).join("")+'</div>'+(crew.length?'<h3>Production team</h3><div class="credits-grid">'+crew.map(c=>'<div class="credit-person">'+(c.avatar_url?'<img src="'+esc(c.avatar_url)+'" alt="">':'<span class="credit-fallback">'+esc((c.display_name||"?").slice(0,1))+'</span>')+'<div><strong>'+esc(c.credit_role)+'</strong><small>'+esc(c.display_name||"Unassigned")+'</small></div></div>').join("")+'</div>':'')+'</section>':'<section class="credits-panel"><p class="eyebrow">EPISODE CREDITS</p><p>Credits will be added by the DUBSPHERE team.</p></section>';
+ }catch(e){target.innerHTML='<p class="empty-state">Episode credits are not available.</p>';}
+}
 async function watchPage(){
  video=$("#watch-video");const params=new URLSearchParams(location.search),title=params.get("title")||"",id=params.get("episode")||"";
  $("#watch-back").href="/anime/"+encodeURIComponent(title);
@@ -105,7 +120,7 @@ async function watchPage(){
   const d=await api("/api/media/episodes?title="+encodeURIComponent(title));const ep=(d.episodes||[]).find(x=>String(x.id)===id);
   if(!ep)throw Error("Episode not found or not published.");
   $("#watch-title").textContent=title;$("#watch-subtitle").textContent="Season "+ep.season_number+" · Episode "+ep.episode_number+(ep.episode_name?" — "+ep.episode_name:"");
-  video.src=ep.video_url;$("#watch-message").textContent="Press play to start. Your trial timer starts with playback.";
+  video.src=ep.video_url;$("#watch-message").textContent="Press play to start. Your trial timer starts with playback.";await renderEpisodeCredits(ep.id);
   const all=(d.episodes||[]).filter(x=>Number(x.season_number)===Number(ep.season_number));$("#watch-episodes").innerHTML=all.map(x=>'<a class="episode-card '+(x.id===ep.id?"current":"")+'" href="/watch?title='+encodeURIComponent(title)+'&episode='+encodeURIComponent(x.id)+'"><strong>Episode '+x.episode_number+'</strong><span>'+esc(x.episode_name||"")+'</span></a>').join("");
   async function stop(){if(heartbeat){clearInterval(heartbeat);heartbeat=null;}if(!playSession)return;const sid=playSession;playSession=null;try{const r=await api("/api/playback/stop",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({sessionId:sid})});if(r.trial_seconds_remaining!=null)$("#watch-trial").textContent="Trial remaining: "+fmt(r.trial_seconds_remaining);}catch{}}
   async function start(){if(playSession)return;try{const r=await api("/api/playback/start",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contentId:String(ep.id)})});playSession=r.session_id;if(r.trial_seconds_remaining!=null)$("#watch-trial").textContent="Trial remaining: "+fmt(r.trial_seconds_remaining);
@@ -114,6 +129,16 @@ async function watchPage(){
   video.addEventListener("play",start);video.addEventListener("pause",stop);video.addEventListener("ended",()=>{stop();$("#watch-message").textContent="Episode finished.";});
   window.addEventListener("pagehide",()=>{if(playSession){navigator.sendBeacon("/api/playback/stop",new Blob([JSON.stringify({sessionId:playSession})],{type:"application/json"}));}});
  }catch(e){$("#watch-message").textContent=e.message;}
+}
+async function teamPage(){
+ const root=$("#team-content");if(!root)return;
+ try{
+  const d=await api("/api/team");const members=d.members||[];
+  const roles=[...new Set(members.map(m=>m.role))];
+  root.innerHTML='<div class="team-tools"><input id="team-search" type="search" placeholder="Search members…"><select id="team-role"><option value="">All roles</option>'+roles.map(r=>'<option>'+esc(r)+'</option>').join("")+'</select></div><div class="team-grid" id="team-grid"></div>';
+  const render=()=>{const q=$("#team-search").value.toLowerCase(),role=$("#team-role").value;const filtered=members.filter(m=>(!role||m.role===role)&&[m.display_name,m.role,m.bio].some(v=>String(v||"").toLowerCase().includes(q)));$("#team-grid").innerHTML=filtered.map(m=>'<article class="team-card"><div class="team-avatar">'+(m.avatar_url?'<img src="'+esc(m.avatar_url)+'" alt="'+esc(m.display_name)+'">':'<span>'+esc(m.display_name.slice(0,1).toUpperCase())+'</span>')+'</div><p class="team-role">'+esc(m.role)+'</p><h3>'+esc(m.display_name)+'</h3><p>'+esc(m.bio||"DUBSPHERE team member")+'</p></article>').join("")||'<p class="empty-state">No members match your search.</p>';};
+  $("#team-search").addEventListener("input",render);$("#team-role").addEventListener("change",render);render();
+ }catch(e){root.innerHTML='<p class="empty-state">'+esc(e.message)+'</p>';}
 }
 async function accountPage(){
  const root=$("#account-content");
@@ -162,4 +187,4 @@ async function studioPage(){
 }
 async function refreshStudioTitles(){await loadTitles(true);const opts='<option value="">Choose anime</option>'+catalogue.map(t=>'<option value="'+esc(t.title)+'">'+esc(t.title)+'</option>').join("");document.querySelectorAll(".studio-anime-options").forEach(s=>{const v=s.value;s.innerHTML=opts;s.value=v;});const list=$("#studio-title-list");if(list)list.innerHTML=catalogue.map(t=>'<div class="studio-title-row"><div><strong>'+esc(t.title)+'</strong><small>'+esc(t.genre||"Anime")+'</small></div><button class="danger-button" data-delete-title="'+esc(t.title)+'">Delete anime</button></div>').join("")||'<p>No anime added yet.</p>';if(list)list.onclick=async e=>{const b=e.target.closest("[data-delete-title]");if(!b||!confirm('Delete "'+b.dataset.deleteTitle+'" and all its seasons and episodes?'))return;try{await api("/api/admin/media/titles",{method:"DELETE",headers:{"Content-Type":"application/json"},body:JSON.stringify({title:b.dataset.deleteTitle})});toast("Anime deleted.");await refreshStudioTitles();}catch(err){toast(err.message);}};}
 async function loadStudioSeasons(){const title=$("#studio-episode-anime").value,select=$("#studio-episode-season");select.disabled=true;select.innerHTML='<option value="">Loading seasons…</option>';if(!title){select.innerHTML='<option value="">Choose anime first</option>';return;}try{const d=await api("/api/admin/media/seasons?title="+encodeURIComponent(title));select.innerHTML='<option value="">Choose season</option>'+(d.seasons||[]).map(s=>'<option value="'+s.season_number+'">Season '+s.season_number+(s.season_name?" · "+esc(s.season_name):"")+'</option>').join("");select.disabled=!d.seasons?.length;}catch(e){select.innerHTML='<option value="">'+esc(e.message)+'</option>';}}
-document.addEventListener("DOMContentLoaded",async()=>{shell();$("#login-close").onclick=closeLogin;$("#login-modal").addEventListener("click",e=>{if(e.target.id==="login-modal")closeLogin();});await initAuth();if(page==="home")homePage();if(page==="explore")explorePage();if(page==="anime")animePage();if(page==="watch")watchPage();if(page==="account")accountPage();if(page==="studio")studioPage();document.addEventListener("keydown",e=>{if(e.key==="Escape")closeLogin();});});
+document.addEventListener("DOMContentLoaded",async()=>{shell();welcomeIntro();$("#login-close").onclick=closeLogin;$("#login-modal").addEventListener("click",e=>{if(e.target.id==="login-modal")closeLogin();});await initAuth();if(page==="home")homePage();if(page==="explore")explorePage();if(page==="anime")animePage();if(page==="watch")watchPage();if(page==="account")accountPage();if(page==="team")teamPage();if(page==="studio")studioPage();document.addEventListener("keydown",e=>{if(e.key==="Escape")closeLogin();});});
