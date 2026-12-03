@@ -1,77 +1,16 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#09090b">
-  <meta name="description" content="DUBSPHERE — original Hindi fan-dub anime, made by fans.">
-  <title>DUBSPHERE — Anime, in our voice.</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css">
-  <script src="https://accounts.google.com/gsi/client" async defer></script>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#09090b">
+<meta name="description" content="DUBSPHERE — Hindi fan-dub anime universe."><title>DUBSPHERE — Anime, in our voice.</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css"><script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
-<body>
-  <div class="noise"></div>
-  <header class="topbar">
-    <a class="brand" href="#" aria-label="DUBSPHERE home"><span class="brand-mark">D<span>✦</span></span><span>DUB<span>SPHERE</span></span></a>
-    <nav class="desktop-nav" aria-label="Main navigation">
-      <a class="active" href="#home">Home</a><a href="#explore">Explore</a><a href="#membership">Membership</a>
-    </nav>
-    <div class="top-actions"><button class="icon-button" id="search-toggle" aria-label="Search">⌕</button><button class="login-button" id="login-open">Sign in <span>↗</span></button></div>
-  </header>
-
-  <main>
-    <section class="hero" id="home">
-      <div class="hero-art" aria-hidden="true"><div class="sun"></div><div class="hero-orbit orbit-one"></div><div class="hero-orbit orbit-two"></div><div class="hero-silhouette"><i></i><b></b></div><div class="hero-grain"></div></div>
-      <div class="hero-copy">
-        <div class="eyebrow"><span class="live-dot"></span> THE HINDI FAN-DUB UNIVERSE</div>
-        <p class="hero-kicker">NOT JUST WATCHING. <span>FEELING EVERY WORD.</span></p>
-        <h1>Anime.<br><em>In our voice.</em></h1>
-        <p class="hero-description">Your favourite worlds. A whole new voice. Discover Hindi fan-dubs crafted by the DUBSPHERE community.</p>
-        <div class="hero-actions"><button class="primary-button" id="hero-explore">Explore anime <span>↗</span></button><a class="text-link" href="#about">Discover DUBSPHERE <span>↓</span></a></div>
-        <div class="hero-foot"><span>01 / ORIGINAL HINDI FAN-DUBS</span><span>MADE FOR THE FANS</span></div>
-      </div>
-      <div class="hero-side-label">DUBSPHERE ORIGINAL EXPERIENCE</div>
-    </section>
-
-    <section class="access-strip"><div class="access-icon">◈</div><div><strong>A new voice for every world.</strong><p>Independent fan-dub creations. One home for Hindi anime fans.</p></div><span class="strip-tag">WELCOME TO THE SPHERE</span></section>
-
-    <section class="section" id="explore">
-      <div class="section-heading"><div><p class="eyebrow">YOUR NEXT OBSESSION</p><h2>Explore the <em>universe.</em></h2></div><button class="subtle-button" id="view-all">View all <span>↗</span></button></div>
-      <div class="filter-row" id="filters"><button class="filter active" data-filter="All">All anime</button></div>
-      <div class="anime-grid" id="anime-grid"></div>
-      <p class="catalog-note">Anime added by DUBSPHERE Studio will appear here.</p>
-    </section>
-
-    <section class="membership" id="membership">
-      <div class="membership-glow"></div><div class="membership-copy"><p class="eyebrow">ONE PASS. THE WHOLE SPHERE.</p><h2>Stay for the<br><em>next episode.</em></h2><p>Unlock the full DUBSPHERE experience with one simple membership.</p></div>
-      <div class="price-card"><span class="price-label">DUBSPHERE PASS</span><div class="price">₹29<span> / month</span></div><ul><li>Full access to available fan-dubs</li><li>Continue watching across devices</li><li>New episode updates</li></ul><button class="primary-button wide" id="join-button">Get membership <span>↗</span></button><small>Payment verification and membership activation will be connected before launch.</small></div>
-    </section>
-
-    <section class="about" id="about"><div class="about-number">DS / 001</div><div><p class="eyebrow">A FAN-POWERED SPACE</p><h2>Different voices.<br><em>One universe.</em></h2></div><p class="about-text">DUBSPHERE is being built as a home for Hindi fan-dub storytelling, where voice artists and anime fans meet. Every title will credit the people behind the voice.</p></section>
-  </main>
-
-  <footer><a class="brand" href="#"><span class="brand-mark">D<span>✦</span></span><span>DUB<span>SPHERE</span></span></a><p>Made for fans. Spoken in Hindi.</p><div><a href="#about">About</a><a href="mailto:hello@dubsphere.example">Support</a><a href="#membership">Membership</a></div><small>© <span id="year"></span> DUBSPHERE. Fan-made platform concept.</small></footer>
-
-  <div class="modal-backdrop" id="login-modal" aria-hidden="true"><div class="modal"><button class="modal-close" data-close aria-label="Close">×</button><div class="modal-symbol">D✦</div><p class="eyebrow">YOUR SPHERE STARTS HERE</p><h2>Enter the <em>universe.</em></h2><p>Sign in with your Google account to enter DUBSPHERE. Your account and trial status are stored securely on the server.</p><div class="google-button" id="google-signin-button"></div><small>Google sign-in · One account per member.</small></div></div>
-  <div class="modal-backdrop" id="detail-modal" aria-hidden="true"><div class="modal detail-modal"><button class="modal-close" data-close aria-label="Close">×</button><div class="detail-art" id="detail-art"></div><p class="eyebrow" id="detail-category"></p><h2 id="detail-title"></h2><p id="detail-description"></p><div class="detail-meta" id="detail-meta"></div><div class="episode-list" id="episode-list">Loading seasons and episodes…</div><button class="danger-button wide" id="delete-anime" hidden>Delete this anime</button><button class="primary-button wide" id="detail-watch">Preview title <span>↗</span></button><small>Playback will be enabled when licensed video delivery is connected.</small></div></div>
-  <div class="modal-backdrop" id="admin-modal" aria-hidden="true"><div class="modal admin-modal studio-modal"><button class="modal-close" data-close aria-label="Close">×</button><p class="eyebrow">DUBSPHERE STUDIO</p><h2>Manage your <em>library.</em></h2>
-   <div class="studio-section"><h3>01 · Add anime</h3><p>Create the title and add its poster once.</p><form id="anime-create-form"><label>Anime name<input name="title" maxlength="160" placeholder="e.g. Naruto" required></label><label>Genre<input name="genre" maxlength="80" placeholder="Action · Fantasy"></label><label>Description<textarea name="description" maxlength="700" rows="3" placeholder="Short anime description"></textarea></label><label class="file-pick">Anime poster<input name="poster" type="file" accept="image/jpeg,image/png,image/webp"></label><img id="poster-preview" class="poster-preview" alt="Poster preview" hidden><label class="publish-option"><input name="is_published" type="checkbox" checked> Show anime in catalogue</label><button class="primary-button wide" type="submit" id="anime-create-submit">Save anime <span>↗</span></button><small id="anime-create-status">Poster formats: JPG, PNG, WebP · Max 10 MB</small></form></div>
-   <div class="studio-section"><h3>02 · Add season</h3><form id="season-create-form"><label>Select anime<select name="title" id="season-anime-select" required><option value="">Choose anime</option></select></label><div class="upload-fields"><label>Season number<input name="season_number" type="number" min="1" max="99" value="1" required></label><label>Season name<input name="season_name" maxlength="100" placeholder="Optional"></label></div><button class="secondary-button wide" type="submit" id="season-create-submit">Create season</button><small id="season-create-status"></small></form></div>
-   <div class="studio-section"><h3>03 · Add episode</h3><p>Choose an anime and season. No need to type the title again.</p><form id="episode-upload-form"><label>Anime<select name="title" id="episode-anime-select" required><option value="">Choose anime</option></select></label><label>Season<select name="season_number" id="episode-season-select" required disabled><option value="">Choose season</option></select></label><div class="upload-fields"><label>Episode number<input name="episode_number" type="number" min="1" max="999" required></label><label>Episode name<input name="episode_name" maxlength="120" placeholder="Optional"></label></div><label class="file-pick">Video file<input name="video" type="file" accept="video/mp4,video/webm,video/quicktime" required></label><label class="publish-option"><input name="is_published" type="checkbox" checked> Publish after upload</label><div class="upload-progress"><div id="upload-progress-bar"></div></div><small id="upload-status">Maximum file size: 500 MB. Use videos you have permission to distribute.</small><button class="primary-button wide" type="submit" id="upload-submit">Upload episode <span>↗</span></button></form></div>
-  </div></div>
-  <div class="search-panel" id="search-panel"><input id="search-input" type="search" placeholder="Search anime, genre..." aria-label="Search titles"><button id="search-close">✕</button></div>
-
-  <div class="player-backdrop" id="player-modal" aria-hidden="true">
-    <section class="player-shell" role="dialog" aria-modal="true" aria-label="DUBSPHERE video player">
-      <div class="player-top"><div><span class="eyebrow">NOW PLAYING</span><strong id="player-title">DUBSPHERE</strong></div><button type="button" id="player-close" aria-label="Close player">×</button></div>
-      <video id="dub-video" controls playsinline preload="metadata"></video>
-      <div class="player-status"><span id="player-message">Choose an available episode to begin.</span><strong id="player-trial"></strong></div>
-    </section>
-  </div>
-  <div class="toast" id="toast" role="status"></div>
-  <script src="app.js"></script>
-</body>
-</html>
+<body data-page="home"><div class="noise"></div><div id="site-header"></div><main id="page-root"><section class="hero page-hero"><div class="hero-art" aria-hidden="true"><div class="sun"></div><div class="hero-orbit orbit-one"></div><div class="hero-orbit orbit-two"></div><div class="hero-silhouette"><i></i><b></b></div><div class="hero-grain"></div></div><div class="hero-copy"><div class="eyebrow"><span class="live-dot"></span> THE HINDI FAN-DUB UNIVERSE</div><p class="hero-kicker">NOT JUST WATCHING. <span>FEELING EVERY WORD.</span></p><h1>Anime.<br><em>In our voice.</em></h1><p class="hero-description">Your favourite worlds. A whole new voice. Discover Hindi fan-dubs crafted by the DUBSPHERE community.</p><div class="hero-actions"><a class="primary-button" href="/explore">Explore anime <span>↗</span></a><a class="text-link" href="#about">Discover DUBSPHERE ↓</a></div><div class="hero-foot"><span>01 / ORIGINAL HINDI FAN-DUBS</span><span>MADE FOR THE FANS</span></div></div><div class="hero-side-label">DUBSPHERE ORIGINAL EXPERIENCE</div></section>
+<section class="access-strip"><div class="access-icon">◈</div><div><strong>A new voice for every world.</strong><p>Independent fan-dub creations. One home for Hindi anime fans.</p></div><span class="strip-tag">WELCOME TO THE SPHERE</span></section>
+<section class="section page-section"><div class="section-heading"><div><p class="eyebrow">YOUR NEXT OBSESSION</p><h2>Recently <em>added.</em></h2></div><a class="subtle-button" href="/explore">View all ↗</a></div><div class="anime-grid" id="home-anime-grid"><p class="empty-state">Loading anime library…</p></div></section>
+<section class="membership page-membership"><div class="membership-glow"></div><div class="membership-copy"><p class="eyebrow">ONE PASS. THE WHOLE SPHERE.</p><h2>Stay for the<br><em>next episode.</em></h2><p>Unlock the full DUBSPHERE experience with one simple membership.</p></div><div class="price-card"><span class="price-label">DUBSPHERE PASS</span><div class="price">₹29<span> / month</span></div><ul><li>Access to available fan-dubs</li><li>One account across devices</li><li>New episode updates</li></ul><a class="primary-button wide" href="/account">View membership <span>↗</span></a><small>Payments are not yet enabled.</small></div></section>
+<section class="about page-about" id="about"><div class="about-number">DS / 001</div><div><p class="eyebrow">A FAN-POWERED SPACE</p><h2>Different voices.<br><em>One universe.</em></h2></div><p class="about-text">DUBSPHERE is a home for Hindi fan-dub storytelling, where voice artists and anime fans meet. Every title will credit the people behind the voice.</p></section></main><div id="site-footer"></div>
+<div class="modal-backdrop open" id="login-modal" aria-hidden="true" hidden><div class="modal"><button class="modal-close" id="login-close" aria-label="Close">×</button><div class="modal-symbol">D✦</div><p class="eyebrow">YOUR SPHERE STARTS HERE</p><h2>Enter the <em>universe.</em></h2><p>Sign in with Google to continue watching and manage your account.</p><div id="google-signin-button" class="google-signin-slot"></div><small>One Google account per member.</small></div></div>
+<div class="toast" id="toast" role="status"></div><script src="/pages.js" defer></script></body></html>
