@@ -3,7 +3,7 @@ const crypto = require("node:crypto");
 const path = require("node:path");
 const fs = require("node:fs");
 const multer = require("multer");
-const { S3Client, PutObjectCommand, GetObjectCommand, DeleteObjectCommand, ListObjectsV2Command } = require("@aws-sdk/client-s3");
+const { S3Client, PutObjectCommand, GetObjectCommand, DeleteObjectCommand, ListObjectsV2Command, HeadObjectCommand, PutBucketCorsCommand } = require("@aws-sdk/client-s3");
 const { getSignedUrl } = require("@aws-sdk/s3-request-presigner");
 const express = require("express");
 const helmet = require("helmet");
@@ -35,7 +35,13 @@ if (primaryStorageReady) {
   });
 }
 let extraStorageConfig = [];
-try { extraStorageConfig = JSON.parse(process.env.DUBSPHERE_STORAGE_POOLS || "[]"); } catch { console.error("DUBSPHERE_STORAGE_POOLS must be valid JSON"); }
+for (const envName of ["DUBSPHERE_STORAGE_POOLS","DUBSPHERE_STORAGE_POOL_03"]) {
+  try {
+    const parsed = JSON.parse(process.env[envName] || "[]");
+    if (Array.isArray(parsed)) extraStorageConfig.push(...parsed);
+    else if (parsed && typeof parsed === "object") extraStorageConfig.push(parsed);
+  } catch { console.error(envName+" must be valid JSON"); }
+}
 for (const item of extraStorageConfig) {
   if (!item?.id || !item?.endpoint || !item?.bucket || !item?.accessKeyId || !item?.secretAccessKey) continue;
   storagePools.push({
@@ -86,7 +92,8 @@ async function storageOverview() {
   const used = pools.reduce((sum,item)=>sum+item.used_bytes,0), capacity = pools.length * STORAGE_LIMIT_BYTES;
   return { pools, used_bytes: used, capacity_bytes: capacity, free_bytes: Math.max(0,capacity-used), used_percent: capacity ? used/capacity*100 : 0 };
 }
-const upload = multer({ dest: "/tmp/dubsphere-uploads", limits: { fileSize: 500 * 1024 * 1024 }, fileFilter: (_req, file, callback) => callback(null, ["video/mp4", "video/webm", "video/quicktime"].includes(file.mimetype)) });
+const MAX_VIDEO_UPLOAD_BYTES = 2 * 1024 * 1024 * 1024;
+const upload = multer({ dest: "/tmp/dubsphere-uploads", limits: { fileSize: MAX_VIDEO_UPLOAD_BYTES }, fileFilter: (_req, file, callback) => callback(null, ["video/mp4", "video/webm", "video/quicktime"].includes(file.mimetype)) });
 const posterUpload = multer({ dest: "/tmp/dubsphere-uploads", limits: { fileSize: 10 * 1024 * 1024 }, fileFilter: (_req, file, callback) => callback(null, ["image/jpeg", "image/png", "image/webp"].includes(file.mimetype)) });
 const PORT = Number(process.env.PORT || 3000);
 const COOKIE_NAME = "dubsphere_session";
@@ -105,7 +112,7 @@ app.use(helmet({
     directives: {
       "script-src": ["'self'", "https://accounts.google.com/gsi/client"],
       "frame-src": ["'self'", "https://accounts.google.com/gsi/"],
-      "connect-src": ["'self'", "https://accounts.google.com/gsi/"],
+      "connect-src": ["'self'", "https://accounts.google.com/gsi/", ...storagePools.map(item => new URL(item.endpoint).origin)],
       "style-src": ["'self'", "'unsafe-inline'", "https://accounts.google.com/gsi/style"],
       "img-src": ["'self'", "data:", "https:"]
     }
@@ -436,6 +443,51 @@ app.get("/api/admin/storage", requireUser, requireAdmin, async (_req,res,next) =
   try { res.json(await storageOverview()); } catch(error) { next(error); }
 });
 
+app.post("/api/admin/media/upload-intent", requireUser, requireAdmin, async (req,res,next) => {
+  try {
+    if (!storageReady) return res.status(503).json({error:"Video storage is not configured"});
+    const title=String(req.body?.title||"").trim(), season=Number(req.body?.season_number), episode=Number(req.body?.episode_number);
+    const name=String(req.body?.episode_name||"").trim().slice(0,120), contentType=String(req.body?.file_type||""), size=Number(req.body?.file_size);
+    const published=Boolean(req.body?.is_published);
+    const allowed={"video/mp4":"mp4","video/webm":"webm","video/quicktime":"mov"};
+    if(!title||title.length>160||!Number.isInteger(season)||season<1||season>99||!Number.isInteger(episode)||episode<1||episode>999) return res.status(400).json({error:"Choose an anime and season, then enter a valid episode number"});
+    if(!allowed[contentType]) return res.status(400).json({error:"Choose an MP4, WebM, or MOV video"});
+    if(!Number.isSafeInteger(size)||size<1||size>MAX_VIDEO_UPLOAD_BYTES) return res.status(413).json({error:"Video must be 2 GB or smaller"});
+    const exists=await pool.query("SELECT 1 FROM media_seasons WHERE title=$1 AND season_number=$2",[title,season]);
+    if(!exists.rowCount) return res.status(400).json({error:"Create this season before uploading episodes"});
+    const usages=await Promise.all(storagePools.map(async target=>({target,...(await storageUsage(target))})));
+    const selected=usages.filter(x=>x.usedBytes+size<=STORAGE_LIMIT_BYTES).sort((a,b)=>a.usedBytes-b.usedBytes)[0];
+    if(!selected) return res.status(507).json({error:"All connected storage pools are full. Connect another storage project or remove old files."});
+    const objectKey="episodes/"+crypto.randomUUID()+"."+allowed[contentType], uploadId=crypto.randomUUID();
+    const url=await getSignedUrl(selected.target.client,new PutObjectCommand({Bucket:selected.target.bucket,Key:objectKey,ContentType:contentType}),{expiresIn:900});
+    await pool.query("INSERT INTO media_upload_intents(id,user_id,title,season_number,episode_number,episode_name,is_published,storage_id,object_key,content_type,expected_size,expires_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,now()+interval '15 minutes')",[uploadId,req.user.id,title,season,episode,name,published,selected.target.id,objectKey,contentType,size]);
+    res.status(201).json({upload_id:uploadId,upload_url:url,headers:{"Content-Type":contentType},expires_in:900,storage_name:selected.target.name});
+  } catch(error){next(error);}
+});
+
+app.post("/api/admin/media/upload-finalize", requireUser, requireAdmin, async (req,res,next) => {
+  const uploadId=String(req.body?.upload_id||"");
+  if(!/^[0-9a-f-]{36}$/i.test(uploadId)) return res.status(400).json({error:"Invalid upload reference"});
+  const client=await pool.connect();
+  try{
+    await client.query("BEGIN");
+    const found=await client.query("SELECT * FROM media_upload_intents WHERE id=$1 AND user_id=$2 AND consumed_at IS NULL AND expires_at>now() FOR UPDATE",[uploadId,req.user.id]);
+    if(!found.rowCount){await client.query("ROLLBACK");return res.status(404).json({error:"Upload expired or already completed. Start the upload again."});}
+    const intent=found.rows[0], target=storagePools.find(x=>x.id===intent.storage_id);
+    if(!target){await client.query("ROLLBACK");return res.status(503).json({error:"The selected storage pool is not connected"});}
+    const head=await target.client.send(new HeadObjectCommand({Bucket:target.bucket,Key:intent.object_key}));
+    if(Number(head.ContentLength)!==Number(intent.expected_size)||String(head.ContentType||"").toLowerCase()!==String(intent.content_type).toLowerCase()){
+      await client.query("ROLLBACK");return res.status(400).json({error:"Uploaded file did not match the selected file size or type"});
+    }
+    const storedKey=target.id+"::"+intent.object_key;
+    const saved=await client.query("INSERT INTO media_episodes(title,season_number,episode_number,episode_name,storage_key,content_type,size_bytes,is_published,created_by) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id,title,season_number,episode_number,episode_name,is_published",[intent.title,intent.season_number,intent.episode_number,intent.episode_name,storedKey,intent.content_type,intent.expected_size,intent.is_published,req.user.id]);
+    await client.query("UPDATE media_upload_intents SET consumed_at=now() WHERE id=$1",[uploadId]);
+    await client.query("COMMIT");
+    res.status(201).json({ok:true,episode:saved.rows[0],storage_name:target.name});
+  }catch(error){await client.query("ROLLBACK").catch(()=>{});next(error);}
+  finally{client.release();}
+});
+
 async function posterUrl(key) {
   if (!key || !storageReady) return null;
   return signedStorageUrl(key, 3600);
@@ -589,7 +641,7 @@ app.post("/api/admin/media/upload", requireUser, requireAdmin, (req, res, next) 
       if (!exists.rowCount) return res.status(400).json({ error: "Create this season before uploading episodes" });
       const ext = ({ "video/mp4": "mp4", "video/webm": "webm", "video/quicktime": "mov" })[file.mimetype];
       if (!ext) return res.status(400).json({ error: "Unsupported video format" });
-      const key = "episodes/" + crypto.randomUUID() + "." + ext;
+      let key = "episodes/" + crypto.randomUUID() + "." + ext;
       key = await putStorageObject({ Key: key, Body: fs.createReadStream(file.path), ContentLength: file.size, ContentType: file.mimetype });
       const saved = await pool.query(
         "INSERT INTO media_episodes (title, season_number, episode_number, episode_name, storage_key, content_type, size_bytes, is_published, created_by) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id,title,season_number,episode_number,episode_name,is_published",
@@ -734,6 +786,8 @@ app.use((error, _req, res, _next) => {
 });
 
 async function initializeMediaLibrary(){
+ await pool.query("CREATE TABLE IF NOT EXISTS media_upload_intents (id UUID PRIMARY KEY,user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,title VARCHAR(160) NOT NULL,season_number INTEGER NOT NULL,episode_number INTEGER NOT NULL,episode_name VARCHAR(120) NOT NULL DEFAULT '',is_published BOOLEAN NOT NULL DEFAULT TRUE,storage_id VARCHAR(40) NOT NULL,object_key TEXT NOT NULL,content_type VARCHAR(80) NOT NULL,expected_size BIGINT NOT NULL,expires_at TIMESTAMPTZ NOT NULL,consumed_at TIMESTAMPTZ,created_at TIMESTAMPTZ NOT NULL DEFAULT now())");
+ await pool.query("CREATE INDEX IF NOT EXISTS media_upload_intents_expiry_idx ON media_upload_intents(expires_at)");
  await pool.query(`CREATE TABLE IF NOT EXISTS media_titles (
   title VARCHAR(160) PRIMARY KEY,
   genre VARCHAR(80) NOT NULL DEFAULT '',
@@ -781,4 +835,11 @@ async function initializeMediaLibrary(){
  await pool.query(`INSERT INTO media_seasons (title, season_number) SELECT DISTINCT title, season_number FROM media_episodes ON CONFLICT (title, season_number) DO NOTHING`);
 }
 if (missing.length) console.warn("DUBSPHERE backend missing environment:", missing.join(", "));
-initializeMediaLibrary().then(() => app.listen(PORT, () => console.log(`DUBSPHERE API listening on port ${PORT}`))).catch(error => { console.error("Media library initialization failed:", error.message); process.exit(1); });
+initializeMediaLibrary().then(async () => {
+  const origins=(process.env.APP_ORIGIN||"").split(",").map(x=>x.trim()).filter(Boolean);
+  for(const target of storagePools){
+    try{await target.client.send(new PutBucketCorsCommand({Bucket:target.bucket,CORSConfiguration:{CORSRules:[{AllowedOrigins:origins,AllowedMethods:["PUT","HEAD"],AllowedHeaders:["*"],ExposeHeaders:["ETag"],MaxAgeSeconds:3600}]}}));console.log("Storage CORS ready:",target.id);}
+    catch(error){console.error("Storage CORS setup failed for",target.id,error.message);}
+  }
+  app.listen(PORT, () => console.log("DUBSPHERE API listening on port "+PORT));
+}).catch(error => { console.error("Media library initialization failed:", error.message); process.exit(1); });
