@@ -51,7 +51,7 @@ footer a:hover,.discover-links a:hover{color:#fff;transform:translateX(4px)}
 
 /* Home: cinematic split-direction entrance. Keep hero artwork and backdrop still. */
 body[data-page="home"] .cinema-backdrop,
-body[data-page="home"] .cinema-bottom-glow{animation:none!important;transform:none!important}
+body[data-page="home"] .cinema-bottom-glow{animation:none!important}
 @keyframes ds-home-from-left{0%{opacity:0;transform:translate3d(-64px,0,0);filter:blur(7px)}100%{opacity:1;transform:translate3d(0,0,0);filter:blur(0)}}
 @keyframes ds-home-from-right{0%{opacity:0;transform:translate3d(64px,0,0);filter:blur(7px)}100%{opacity:1;transform:translate3d(0,0,0);filter:blur(0)}}
 body[data-page="home"] .cinema-content>*{animation:ds-home-from-left .88s var(--motion-ease) both}
