@@ -540,6 +540,13 @@ app.post("/api/admin/media/upload", requireUser, requireAdmin, (req, res, next) 
   });
 });
 
+// Dedicated page routes: keep product areas separate instead of stacking every tool in one page.
+app.get("/", (_req, res) => res.sendFile(path.join(__dirname, "index.html")));
+app.get("/explore", (_req, res) => res.sendFile(path.join(__dirname, "explore.html")));
+app.get("/anime/:title", (_req, res) => res.sendFile(path.join(__dirname, "anime.html")));
+app.get("/watch", (_req, res) => res.sendFile(path.join(__dirname, "watch.html")));
+app.get("/account", (_req, res) => res.sendFile(path.join(__dirname, "account.html")));
+app.get("/studio", (_req, res) => res.sendFile(path.join(__dirname, "studio.html")));
 app.use(express.static(path.join(__dirname)));
 app.get("*", (req, res, next) => {
   if (req.path.startsWith("/api/")) return next();
