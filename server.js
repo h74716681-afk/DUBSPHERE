@@ -106,7 +106,7 @@ app.use(helmet({
     directives: {
       "script-src": ["'self'", "https://accounts.google.com/gsi/client"],
       "frame-src": ["'self'", "https://accounts.google.com/gsi/"],
-      "connect-src": ["'self'", "https://accounts.google.com/gsi/"],
+      "connect-src": ["'self'", "https://accounts.google.com/gsi/", ...storagePools.map(item => new URL(item.endpoint).origin)],
       "style-src": ["'self'", "'unsafe-inline'", "https://accounts.google.com/gsi/style"],
       "img-src": ["'self'", "data:", "https:"]
     }
