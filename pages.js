@@ -8,6 +8,7 @@ function toast(message){const el=$("#toast");if(!el)return;el.textContent=messag
 function fmt(sec){sec=Math.max(0,Number(sec)||0);return Math.floor(sec/60)+"m "+Math.floor(sec%60)+"s";}
 function shell(){
  $("#site-header").innerHTML='<header class="topbar"><a class="brand" href="/" aria-label="DUBSPHERE home"><span class="brand-mark">D<span>✦</span></span><span>DUB<span>SPHERE</span></span></a><nav class="desktop-nav"><a href="/" '+(page==="home"?'class="active"':"")+'>Home</a><a href="/explore" '+(page==="explore"||page==="anime"?'class="active"':"")+'>Explore</a><a href="/account" '+(page==="account"?'class="active"':"")+'>Membership</a></nav><div class="top-actions"><a class="header-link" href="/studio" id="studio-nav" hidden>Studio</a><a class="login-button" href="/account" id="header-account">Sign in <span>↗</span></a></div></header>';
+ $("#site-footer").insertAdjacentHTML("beforebegin",'<nav class="mobile-dock" aria-label="Main navigation"><a href="/" '+(page==="home"?'class="active"':"")+'><span>⌂</span><small>Home</small></a><a href="/explore" '+(page==="explore"||page==="anime"?'class="active"':"")+'><span>⌕</span><small>Explore</small></a><a href="/explore?filter=my-list"><span>♡</span><small>My List</small></a><a href="/account" '+(page==="account"?'class="active"':"")+'><span>◉</span><small>Account</small></a></nav>');
  $("#site-footer").innerHTML='<footer><a class="brand" href="/"><span class="brand-mark">D<span>✦</span></span><span>DUB<span>SPHERE</span></span></a><p>Made for fans. Spoken in Hindi.</p><div><a href="/explore">Explore</a><a href="/account">Membership</a><a href="mailto:saibhavsar893@gmail.com">Support</a></div><small>© '+new Date().getFullYear()+' DUBSPHERE. Fan-made platform.</small></footer>';
 }
 function openLogin(){const m=$("#login-modal");m.hidden=false;m.classList.add("open");m.setAttribute("aria-hidden","false");}
@@ -37,10 +38,10 @@ function saveHandler(container){container.addEventListener("click",e=>{const b=e
 async function loadTitles(admin=false){const d=await api(admin?"/api/admin/media/catalogue":"/api/media/catalogue");catalogue=d.titles||[];return catalogue;}
 async function homePage(){const grid=$("#home-anime-grid");try{await loadTitles();grid.innerHTML=catalogue.slice(0,4).map(card).join("")||'<p class="empty-state">No anime has been published yet.</p>';saveHandler(grid);}catch(e){grid.innerHTML='<p class="empty-state">Could not load the anime library.</p>';}}
 async function explorePage(){
- const grid=$("#explore-grid"),filters=$("#genre-filters"),search=$("#catalogue-search");let active="All";
+ const grid=$("#explore-grid"),filters=$("#genre-filters"),search=$("#catalogue-search");let active=new URLSearchParams(location.search).get("filter")==="my-list"?"My List":"All";
  try{await loadTitles();const genres=[...new Set(catalogue.map(t=>String(t.genre||"").trim()).filter(Boolean))].sort();
  const render=()=>{const q=search.value.trim().toLowerCase();const items=catalogue.filter(t=>(active==="All"||(active==="My List"?saved.has(t.title):String(t.genre||"").trim()===active))&&[t.title,t.genre,t.description].some(v=>String(v||"").toLowerCase().includes(q)));grid.innerHTML=items.map(card).join("")||'<div class="empty-state"><strong>No anime found.</strong><p>Try a different search or filter.</p></div>';};
- const options=["All","My List",...genres];filters.innerHTML=options.map(g=>'<button class="filter '+(g==="All"?"active":"")+'" data-genre="'+esc(g)+'">'+(g==="All"?"All anime":g==="My List"?"♥ My List":esc(g))+'</button>').join("");
+ const options=["All","My List",...genres];filters.innerHTML=options.map(g=>'<button class="filter '+(g===active?"active":"")+'" data-genre="'+esc(g)+'">'+(g==="All"?"All anime":g==="My List"?"♥ My List":esc(g))+'</button>').join("");
  filters.addEventListener("click",e=>{const b=e.target.closest("[data-genre]");if(!b)return;active=b.dataset.genre;filters.querySelectorAll("button").forEach(x=>x.classList.toggle("active",x===b));render();});
  search.addEventListener("input",render);saveHandler(grid);render();
  }catch(e){grid.innerHTML='<p class="empty-state">Could not load anime. Refresh and try again.</p>';}
