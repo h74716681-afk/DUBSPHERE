@@ -601,7 +601,7 @@ app.delete("/api/admin/team/:id", requireUser, requireAdmin, async(req,res,next)
 });
 app.get("/api/media/episodes/:id/credits", requireUser, async(req,res,next)=>{
  try{
-  const result=await pool.query("SELECT c.id,c.character_name,c.credit_role,c.sort_order,m.id AS member_id,m.display_name,m.role,m.avatar_key FROM episode_credits c LEFT JOIN team_members m ON m.id=c.member_id JOIN media_episodes e ON e.id=c.episode_id WHERE c.episode_id=$1 AND (e.is_published=true OR $2::boolean) ORDER BY c.sort_order,c.id",[req.params.id,isAdminEmail(req.user.email)]);
+  const result=await pool.query("SELECT c.id,c.character_name,c.credit_role,c.sort_order,m.id AS member_id,m.display_name,m.role,m.avatar_key FROM episode_credits c LEFT JOIN team_members m ON m.id=c.member_id JOIN media_episodes e ON e.id::text=c.episode_id WHERE c.episode_id=$1 AND (e.is_published=true OR $2::boolean) ORDER BY c.sort_order,c.id",[req.params.id,isAdminEmail(req.user.email)]);
   const credits=await Promise.all(result.rows.map(async c=>({...c,avatar_url:await teamAvatarUrl(c.avatar_key)})));
   res.json({credits});
  }catch(error){next(error);}
@@ -679,7 +679,7 @@ async function initializeMediaLibrary(){
  )`);
  await pool.query(`CREATE TABLE IF NOT EXISTS episode_credits (
   id BIGSERIAL PRIMARY KEY,
-  episode_id BIGINT NOT NULL REFERENCES media_episodes(id) ON DELETE CASCADE,
+  episode_id TEXT NOT NULL,
   character_name VARCHAR(100) NOT NULL,
   member_id UUID REFERENCES team_members(id) ON DELETE SET NULL,
   credit_role VARCHAR(30) NOT NULL DEFAULT 'Voice',
