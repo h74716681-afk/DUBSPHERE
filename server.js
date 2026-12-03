@@ -685,7 +685,7 @@ app.post("/api/admin/media/episodes/:id/character-photo", requireUser, requireAd
    if(!ep.rowCount)return res.status(404).json({error:"Episode not found"});
    const ext=({"image/jpeg":"jpg","image/png":"png","image/webp":"webp"})[file.mimetype];
    key="characters/"+crypto.randomUUID()+"."+ext;
-   await s3.send(new PutObjectCommand({Bucket:process.env.S3_BUCKET,Key:key,Body:fs.createReadStream(file.path),ContentLength:file.size,ContentType:file.mimetype}));
+   key=await putStorageObject({Key:key,Body:fs.createReadStream(file.path),ContentLength:file.size,ContentType:file.mimetype});
    res.status(201).json({key});
   }catch(error){if(key)await deleteStorageObject(key).catch(()=>{});next(error);}
   finally{if(file)fs.promises.unlink(file.path).catch(()=>{});}
