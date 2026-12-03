@@ -582,7 +582,7 @@ app.post("/api/admin/team", requireUser, requireAdmin, (req,res,next) => {
    if(id){
     const old=await pool.query("SELECT avatar_key FROM team_members WHERE id=$1",[id]);
     if(!old.rowCount)return res.status(404).json({error:"Team member not found"});
-    saved=await pool.query("idnamerolebioemailkeyvisible",[id,name,role,selectedRoles,bio,email,key,visible]);
+    saved=await pool.query("UPDATE team_members SET display_name=$2,role=$3,roles=$4,bio=$5,email=$6,avatar_key=COALESCE($7,avatar_key),is_visible=$8,updated_at=now() WHERE id=$1 RETURNING id,display_name,role,roles,bio,email,avatar_key,joined_at,is_visible",[id,name,role,selectedRoles,bio,email,key,visible]);
     if(key&&old.rows[0].avatar_key)await s3.send(new DeleteObjectCommand({Bucket:process.env.S3_BUCKET,Key:old.rows[0].avatar_key})).catch(()=>{});
    }else{
     saved=await pool.query("INSERT INTO team_members(display_name,role,roles,bio,email,avatar_key,is_visible) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING id,display_name,role,roles,bio,email,avatar_key,joined_at,is_visible",[name,role,selectedRoles,bio,email,key,visible]);
