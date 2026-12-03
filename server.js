@@ -113,6 +113,7 @@ app.use(helmet({
       "script-src": ["'self'", "https://accounts.google.com/gsi/client"],
       "frame-src": ["'self'", "https://accounts.google.com/gsi/"],
       "connect-src": ["'self'", "https://accounts.google.com/gsi/", ...storagePools.map(item => new URL(item.endpoint).origin)],
+      "media-src": ["'self'", "blob:", ...storagePools.map(item => new URL(item.endpoint).origin)],
       "style-src": ["'self'", "'unsafe-inline'", "https://accounts.google.com/gsi/style"],
       "img-src": ["'self'", "data:", "https:"]
     }
@@ -838,7 +839,7 @@ if (missing.length) console.warn("DUBSPHERE backend missing environment:", missi
 initializeMediaLibrary().then(async () => {
   const origins=(process.env.APP_ORIGIN||"").split(",").map(x=>x.trim()).filter(Boolean);
   for(const target of storagePools){
-    try{await target.client.send(new PutBucketCorsCommand({Bucket:target.bucket,CORSConfiguration:{CORSRules:[{AllowedOrigins:origins,AllowedMethods:["PUT","HEAD"],AllowedHeaders:["*"],ExposeHeaders:["ETag"],MaxAgeSeconds:3600}]}}));console.log("Storage CORS ready:",target.id);}
+    try{await target.client.send(new PutBucketCorsCommand({Bucket:target.bucket,CORSConfiguration:{CORSRules:[{AllowedOrigins:origins,AllowedMethods:["GET","HEAD","PUT"],AllowedHeaders:["*"],ExposeHeaders:["ETag"],MaxAgeSeconds:3600}]}}));console.log("Storage CORS ready:",target.id);}
     catch(error){console.error("Storage CORS setup failed for",target.id,error.message);}
   }
   app.listen(PORT, () => console.log("DUBSPHERE API listening on port "+PORT));
