@@ -467,6 +467,26 @@ app.get("/api/account", requireUser, async (req, res, next) => {
 });
 
 
+app.get("/api/admin/members", requireUser, requireAdmin, async (req, res, next) => {
+  try {
+    const query = String(req.query.q || "").trim().slice(0, 100);
+    const pattern = "%" + query + "%";
+    const result = await pool.query(
+      `SELECT u.id, u.email, u.display_name, u.avatar_url,
+              (s.status = 'active' AND s.expires_at > now()) AS premium,
+              s.expires_at
+       FROM users u
+       LEFT JOIN subscriptions s ON s.user_id = u.id
+       WHERE ($1 = '' OR u.email ILIKE $2 OR u.display_name ILIKE $2)
+       ORDER BY CASE WHEN s.status = 'active' AND s.expires_at > now() THEN 0 ELSE 1 END,
+                u.display_name ASC
+       LIMIT 100`,
+      [query, pattern]
+    );
+    res.json({ members: result.rows });
+  } catch (error) { next(error); }
+});
+
 app.post("/api/admin/access", requireUser, requireAdmin, async (req, res, next) => {
   try {
     const email = String(req.body?.email || "").trim().toLowerCase();
