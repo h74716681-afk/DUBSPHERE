@@ -327,3 +327,5 @@ body.modal-open{overflow:hidden}
 @media(max-width:600px){.profile-banner{padding:16px;gap:12px;flex-wrap:wrap}.profile-avatar{width:52px;height:52px}.profile-banner h2{font-size:18px}.profile-status{margin-left:0}.profile-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.profile-continue-card>div:first-child{display:grid;gap:4px}.release-card{gap:12px;padding:12px}.release-card>img,.release-poster{width:76px;height:104px}.release-card h3{font-size:14px}.review-card>div{display:grid;gap:5px}}
 
 .profile-history-list{display:grid;gap:0}.profile-history-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 2px;border-bottom:1px solid var(--line)}.profile-history-row span{display:grid;gap:4px}.profile-history-row strong{font-size:11px}.profile-history-row small{font-size:9px;color:var(--muted)}.profile-history-row b{font-size:8px;letter-spacing:.1em;color:#e8a2aa;white-space:nowrap}.release-countdown{display:inline-block;margin:4px 0;color:#f1b1b7;font-size:10px;font-weight:700;letter-spacing:.04em}
+
+@media(max-width:700px){.mobile-dock{grid-template-columns:repeat(6,minmax(0,1fr))}.mobile-dock a>small{font-size:8px}}
