@@ -782,7 +782,7 @@ app.use((error, _req, res, _next) => {
 async function initializeMediaLibrary(){
  await pool.query("CREATE TABLE IF NOT EXISTS media_upload_intents (id UUID PRIMARY KEY,user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,title VARCHAR(160) NOT NULL,season_number INTEGER NOT NULL,episode_number INTEGER NOT NULL,episode_name VARCHAR(120) NOT NULL DEFAULT '',is_published BOOLEAN NOT NULL DEFAULT TRUE,storage_id VARCHAR(40) NOT NULL,object_key TEXT NOT NULL,content_type VARCHAR(80) NOT NULL,expected_size BIGINT NOT NULL,expires_at TIMESTAMPTZ NOT NULL,consumed_at TIMESTAMPTZ,created_at TIMESTAMPTZ NOT NULL DEFAULT now())");
  await pool.query("CREATE INDEX IF NOT EXISTS media_upload_intents_expiry_idx ON media_upload_intents(expires_at)");
- await pool.query(\`CREATE TABLE IF NOT EXISTS media_titles (
+ await pool.query(`CREATE TABLE IF NOT EXISTS media_titles (
   title VARCHAR(160) PRIMARY KEY,
   genre VARCHAR(80) NOT NULL DEFAULT '',
   description VARCHAR(700) NOT NULL DEFAULT '',
