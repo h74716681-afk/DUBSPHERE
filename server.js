@@ -408,10 +408,14 @@ app.post("/api/admin/media/titles", requireUser, requireAdmin, (req, res, next) 
         newKey = "posters/" + crypto.randomUUID() + "." + ext;
         await s3.send(new PutObjectCommand({ Bucket: process.env.S3_BUCKET, Key: newKey, Body: fs.createReadStream(file.path), ContentLength: file.size, ContentType: file.mimetype }));
       }
+      const previous = await pool.query("SELECT poster_key FROM media_titles WHERE title=$1", [title]);
       const saved = await pool.query(
         "INSERT INTO media_titles (title, genre, description, poster_key, is_published, created_by) VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT (title) DO UPDATE SET genre=EXCLUDED.genre, description=EXCLUDED.description, poster_key=COALESCE(EXCLUDED.poster_key, media_titles.poster_key), is_published=EXCLUDED.is_published RETURNING title, genre, description, poster_key, is_published",
-        [title, genre, description, newKey, published, req.user.id]
+        [title, genre, description, newKey, published, String(req.user.id)]
       );
+      if (newKey && previous.rows[0]?.poster_key && previous.rows[0].poster_key !== newKey) {
+        await s3.send(new DeleteObjectCommand({ Bucket: process.env.S3_BUCKET, Key: previous.rows[0].poster_key })).catch(()=>{});
+      }
       const row = saved.rows[0];
       res.status(201).json({ ok: true, title: { title: row.title, genre: row.genre, description: row.description, is_published: row.is_published, poster_url: await posterUrl(row.poster_key) } });
     } catch (error) {
@@ -553,7 +557,7 @@ async function initializeMediaLibrary(){
   description VARCHAR(700) NOT NULL DEFAULT '',
   poster_key TEXT,
   is_published BOOLEAN NOT NULL DEFAULT TRUE,
-  created_by BIGINT,
+  created_by TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
  )`);
  await pool.query(`CREATE TABLE IF NOT EXISTS media_seasons (
