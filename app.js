@@ -10,14 +10,14 @@ let isAdmin=false;
 function notify(message){toast.textContent=message;toast.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove("show"),2800);}
 function renderTitles(){
  const query=(searchInput?.value||"").trim().toLowerCase();
- const visible=titles.filter(t=>!query||t.title.toLowerCase().includes(query));
+ const visible=titles.filter(t=>!query||t.title.toLowerCase().includes(query)||String(t.genre||"").toLowerCase().includes(query));
  grid.innerHTML=visible.map((t,index)=>`<article class="anime-card" data-title="${escapeHtml(t.title)}">
-  <button class="poster-card art-dynamic" data-open="${escapeHtml(t.title)}" aria-label="View ${escapeHtml(t.title)}">
-   <span class="poster-number">DS / ${String(index+1).padStart(2,"0")}</span><span class="poster-art">映</span><span class="poster-caption">DUBSPHERE ANIME</span><span class="poster-status">AVAILABLE</span>
+  <button class="poster-card art-dynamic ${t.poster_url?"has-poster":""}" data-open="${escapeHtml(t.title)}" ${t.poster_url?'style="background-image:url(&quot;'+escapeHtml(t.poster_url)+'&quot;)"':""} aria-label="View ${escapeHtml(t.title)}">
+   ${t.poster_url?"":'<span class="poster-number">DS / '+String(index+1).padStart(2,"0")+'</span><span class="poster-art">映</span><span class="poster-caption">DUBSPHERE ANIME</span>'}<span class="poster-status">AVAILABLE</span>
   </button>
-  <div class="card-meta"><div><h3>${escapeHtml(t.title)}</h3><p>Anime · Hindi fan dub</p></div><span class="quality-tag">OPEN ↗</span></div>
+  <div class="card-meta"><div><h3>${escapeHtml(t.title)}</h3><p>${escapeHtml(t.genre||"Anime")} · Hindi fan dub</p></div><span class="quality-tag">OPEN ↗</span></div>
  </article>`).join("");
- if(!visible.length)grid.innerHTML='<p class="empty-state">No anime added yet. New anime will appear here after the first episode is uploaded.</p>';
+ if(!visible.length)grid.innerHTML='<p class="empty-state">No anime added yet. Admin can add an anime from Studio.</p>';
 }
 function escapeHtml(value){return String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));}
 async function loadCatalogue(){
@@ -33,7 +33,7 @@ async function loadCatalogue(){
 }
 function openModal(id){const modal=document.querySelector(id);modal.classList.add("open");modal.setAttribute("aria-hidden","false");document.body.classList.add("modal-open");}
 function closeModals(){document.querySelectorAll(".modal-backdrop").forEach(m=>{m.classList.remove("open");m.setAttribute("aria-hidden","true");});document.body.classList.remove("modal-open");}
-grid.addEventListener("click",e=>{const button=e.target.closest("[data-open]");if(!button)return;const t=titles.find(x=>x.title===button.dataset.open);if(!t)return;selectedTitle={...t,videoUrl:null,contentId:null,playerTitle:null};document.querySelector("#detail-art").className="detail-art art-dynamic";document.querySelector("#detail-art").textContent="映";document.querySelector("#detail-category").textContent="DUBSPHERE / HINDI FAN DUB";document.querySelector("#detail-title").textContent=t.title;document.querySelector("#detail-description").textContent="Explore available seasons and episodes of this anime.";document.querySelector("#detail-meta").textContent="Hindi fan dub";document.querySelector("#delete-anime").hidden=!isAdmin;loadEpisodes(t);openModal("#detail-modal");});
+grid.addEventListener("click",e=>{const button=e.target.closest("[data-open]");if(!button)return;const t=titles.find(x=>x.title===button.dataset.open);if(!t)return;selectedTitle={...t,videoUrl:null,contentId:null,playerTitle:null};document.querySelector("#detail-art").className="detail-art art-dynamic"+(t.poster_url?" has-poster":"");document.querySelector("#detail-art").textContent=t.poster_url?"":"映";document.querySelector("#detail-art").style.backgroundImage=t.poster_url?"url("+JSON.stringify(t.poster_url)+")":"";document.querySelector("#detail-category").textContent="DUBSPHERE / HINDI FAN DUB";document.querySelector("#detail-title").textContent=t.title;document.querySelector("#detail-description").textContent=t.description||"Explore available seasons and episodes of this anime.";document.querySelector("#detail-meta").textContent=(t.genre||"Anime")+" · Hindi fan dub";document.querySelector("#delete-anime").hidden=!isAdmin;loadEpisodes(t);openModal("#detail-modal");});
 filters.addEventListener("click",e=>{const b=e.target.closest("[data-filter]");if(!b)return;activeFilter=b.dataset.filter;filters.querySelectorAll(".filter").forEach(x=>x.classList.toggle("active",x===b));renderTitles();});
 document.querySelector("#search-toggle").addEventListener("click",()=>{searchPanel.classList.add("open");searchInput.focus();});
 document.querySelector("#search-close").addEventListener("click",()=>{searchPanel.classList.remove("open");searchInput.value="";renderTitles();});
@@ -51,7 +51,7 @@ function ensureAccountMenu(){
  accountMenu.innerHTML='<div class="account-menu-head"><strong id="account-menu-name"></strong><span id="account-menu-email"></span></div><div class="account-menu-section"><span class="account-menu-label">MEMBERSHIP</span><strong id="account-menu-plan">Checking…</strong><small id="account-menu-trial"></small></div><div class="account-menu-section"><span class="account-menu-label">PAYMENTS</span><small id="account-menu-payments">Loading payment history…</small></div><button type="button" class="account-admin" id="account-admin" hidden>Admin · Upload episode <span>↗</span></button><button type="button" class="account-logout" id="account-logout">Log out <span>↗</span></button>';
  document.querySelector(".top-actions").appendChild(accountMenu);
  accountMenu.querySelector("#account-logout").addEventListener("click",logoutUser);
- accountMenu.querySelector("#account-admin").addEventListener("click",()=>{accountMenu.hidden=true;openModal("#admin-modal");});
+ accountMenu.querySelector("#account-admin").addEventListener("click",()=>{accountMenu.hidden=true;openModal("#admin-modal");refreshStudio();});
  return accountMenu;
 }
 function updateAuthUI(){
@@ -145,24 +145,34 @@ let availableEpisodes=[];
 async function loadEpisodes(title){
  const list=document.querySelector("#episode-list");list.textContent="Loading seasons and episodes…";
  try{
-  const response=await fetch("/api/media/episodes?title="+encodeURIComponent(title.title),{credentials:"same-origin"});
-  if(!response.ok)throw new Error("Episodes unavailable");
-  const data=await response.json();availableEpisodes=data.episodes||[];list.innerHTML="";
-  if(!availableEpisodes.length){list.textContent="No episodes uploaded yet.";return;}
-  const seasons=[...new Set(availableEpisodes.map(ep=>Number(ep.season_number)))].sort((a,b)=>a-b);
+  const [episodeResponse,seasonResponse]=await Promise.all([
+   fetch("/api/media/episodes?title="+encodeURIComponent(title.title),{credentials:"same-origin"}),
+   fetch((isAdmin?"/api/admin/media/seasons?title=":"/api/media/seasons?title=")+encodeURIComponent(title.title),{credentials:"same-origin"})
+  ]);
+  if(!episodeResponse.ok||!seasonResponse.ok)throw new Error("Episodes unavailable");
+  const data=await episodeResponse.json(),seasonData=await seasonResponse.json();availableEpisodes=data.episodes||[];
+  const seasons=seasonData.seasons||[];list.innerHTML="";
+  if(!seasons.length&&!availableEpisodes.length){list.textContent="No seasons added yet.";return;}
   seasons.forEach(season=>{
-   const heading=document.createElement("h3");heading.className="season-heading";heading.textContent="Season "+season;list.appendChild(heading);
-   availableEpisodes.filter(ep=>Number(ep.season_number)===season).forEach(ep=>{
+   const section=document.createElement("section");section.className="season-block";
+   const header=document.createElement("div");header.className="season-header";
+   const heading=document.createElement("h3");heading.className="season-heading";heading.textContent="Season "+season.season_number+(season.season_name?" · "+season.season_name:"");header.appendChild(heading);
+   if(isAdmin){const del=document.createElement("button");del.type="button";del.className="episode-delete";del.dataset.deleteSeason=season.season_number;del.textContent="Delete season";header.appendChild(del);}
+   section.appendChild(header);
+   const eps=availableEpisodes.filter(ep=>Number(ep.season_number)===Number(season.season_number));
+   if(!eps.length){const empty=document.createElement("p");empty.className="season-empty";empty.textContent="Episodes coming soon";section.appendChild(empty);}
+   eps.forEach(ep=>{
     const row=document.createElement("div");row.className="episode-row";
     const button=document.createElement("button");button.type="button";button.className="episode-choice";button.dataset.episodeId=ep.id;button.textContent="Episode "+ep.episode_number+(ep.episode_name?" — "+ep.episode_name:"");row.appendChild(button);
     if(isAdmin){const del=document.createElement("button");del.type="button";del.className="episode-delete";del.dataset.deleteEpisode=ep.id;del.textContent="Delete";row.appendChild(del);}
-    list.appendChild(row);
+    section.appendChild(row);
    });
+   list.appendChild(section);
   });
- }catch{list.textContent="Sign in to load available episodes.";}
+ }catch{list.textContent="Could not load seasons. Refresh and try again.";}
 }
 document.querySelector("#episode-list").addEventListener("click",event=>{
- const deleteButton=event.target.closest("[data-delete-episode]");if(deleteButton){deleteEpisode(deleteButton.dataset.deleteEpisode);return;}const button=event.target.closest("[data-episode-id]");if(!button)return;
+ const deleteSeasonButton=event.target.closest("[data-delete-season]");if(deleteSeasonButton){deleteSeason(selectedTitle.title,Number(deleteSeasonButton.dataset.deleteSeason));return;}const deleteButton=event.target.closest("[data-delete-episode]");if(deleteButton){deleteEpisode(deleteButton.dataset.deleteEpisode);return;}const button=event.target.closest("[data-episode-id]");if(!button)return;
  const episode=availableEpisodes.find(item=>item.id===button.dataset.episodeId);if(!episode)return;
  selectedTitle.videoUrl=episode.video_url;selectedTitle.contentId=episode.id;
  selectedTitle.playerTitle=selectedTitle.title+" · S"+episode.season_number+" E"+episode.episode_number;
@@ -225,20 +235,57 @@ video.addEventListener("ended",()=>{stopPlayback();document.querySelector("#play
 document.querySelector("#player-close").addEventListener("click",async()=>{video.pause();await stopPlayback();playerModal.classList.remove("open");playerModal.setAttribute("aria-hidden","true");document.body.classList.remove("modal-open");});
 document.querySelector("#detail-watch").addEventListener("click",showPlayer);
 
+const animeCreateForm=document.querySelector("#anime-create-form");
+const seasonCreateForm=document.querySelector("#season-create-form");
 const uploadForm=document.querySelector("#episode-upload-form");
+const animeSelect=document.querySelector("#episode-anime-select");
+const seasonAnimeSelect=document.querySelector("#season-anime-select");
+const episodeSeasonSelect=document.querySelector("#episode-season-select");
+function fillAnimeSelects(){
+ const options='<option value="">Choose anime</option>'+titles.map(t=>'<option value="'+escapeHtml(t.title)+'">'+escapeHtml(t.title)+'</option>').join("");
+ animeSelect.innerHTML=options;seasonAnimeSelect.innerHTML=options;
+}
+async function refreshStudio(){
+ await loadCatalogue();fillAnimeSelects();
+}
+async function loadSeasonOptions(title){
+ episodeSeasonSelect.innerHTML='<option value="">Choose season</option>';episodeSeasonSelect.disabled=true;
+ if(!title)return;
+ try{const r=await fetch("/api/admin/media/seasons?title="+encodeURIComponent(title),{credentials:"same-origin"});const d=await r.json();if(!r.ok)throw new Error(d.error||"Could not load seasons");
+ episodeSeasonSelect.innerHTML='<option value="">Choose season</option>'+d.seasons.map(s=>'<option value="'+s.season_number+'">Season '+s.season_number+(s.season_name?" · "+escapeHtml(s.season_name):"")+'</option>').join("");episodeSeasonSelect.disabled=!d.seasons.length;
+ }catch(e){notify(e.message);}
+}
+animeSelect.addEventListener("change",()=>loadSeasonOptions(animeSelect.value));
+const posterInput=animeCreateForm.querySelector('[name="poster"]');
+posterInput.addEventListener("change",()=>{
+ const file=posterInput.files[0],preview=document.querySelector("#poster-preview");
+ if(!file){preview.hidden=true;preview.removeAttribute("src");return;}
+ preview.src=URL.createObjectURL(file);preview.hidden=false;
+});
+animeCreateForm.addEventListener("submit",event=>{
+ event.preventDefault();const button=document.querySelector("#anime-create-submit"),status=document.querySelector("#anime-create-status");
+ button.disabled=true;status.textContent="Saving anime and poster…";
+ const data=new FormData(animeCreateForm);data.set("is_published",String(animeCreateForm.elements.is_published.checked));
+ const xhr=new XMLHttpRequest();xhr.open("POST","/api/admin/media/titles");xhr.withCredentials=true;
+ xhr.onload=async()=>{button.disabled=false;let result={};try{result=JSON.parse(xhr.responseText);}catch{}
+ if(xhr.status>=200&&xhr.status<300){status.textContent="Anime saved: "+result.title.title;notify("Anime saved.");animeCreateForm.reset();document.querySelector("#poster-preview").hidden=true;await refreshStudio();}
+ else{status.textContent=result.error||"Could not save anime.";notify(status.textContent);}};
+ xhr.onerror=()=>{button.disabled=false;status.textContent="Network error. Try again.";};xhr.send(data);
+});
+seasonCreateForm.addEventListener("submit",async event=>{
+ event.preventDefault();const button=document.querySelector("#season-create-submit"),status=document.querySelector("#season-create-status");button.disabled=true;status.textContent="Creating season…";
+ try{const data=Object.fromEntries(new FormData(seasonCreateForm));const r=await fetch("/api/admin/media/seasons",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify(data)});const d=await r.json();if(!r.ok)throw new Error(d.error||"Could not create season");status.textContent="Season "+d.season.season_number+" created.";notify("Season created.");if(animeSelect.value===data.title)await loadSeasonOptions(data.title);seasonCreateForm.elements.season_number.value=Number(data.season_number)+1;}
+ catch(e){status.textContent=e.message;notify(e.message);}finally{button.disabled=false;}
+});
 if(uploadForm){
  uploadForm.addEventListener("submit",event=>{
-  event.preventDefault();
-  const submit=document.querySelector("#upload-submit");
-  const status=document.querySelector("#upload-status");
-  const bar=document.querySelector("#upload-progress-bar");
-  const data=new FormData(uploadForm);
-  data.set("is_published",String(uploadForm.elements.is_published.checked));
+  event.preventDefault();const submit=document.querySelector("#upload-submit"),status=document.querySelector("#upload-status"),bar=document.querySelector("#upload-progress-bar");
+  const data=new FormData(uploadForm);data.set("is_published",String(uploadForm.elements.is_published.checked));
   submit.disabled=true;status.textContent="Uploading video…";bar.style.width="0%";
   const xhr=new XMLHttpRequest();xhr.open("POST","/api/admin/media/upload");xhr.withCredentials=true;
   xhr.upload.onprogress=e=>{if(e.lengthComputable){const pct=Math.round(e.loaded/e.total*100);bar.style.width=pct+"%";status.textContent="Uploading… "+pct+"%";}};
-  xhr.onload=()=>{submit.disabled=false;let result={};try{result=JSON.parse(xhr.responseText);}catch{}
-   if(xhr.status>=200&&xhr.status<300){status.textContent="Uploaded: "+result.episode.title+" · S"+result.episode.season_number+" E"+result.episode.episode_number;notify("Episode uploaded successfully.");uploadForm.reset();bar.style.width="100%";loadCatalogue();}
+  xhr.onload=async()=>{submit.disabled=false;let result={};try{result=JSON.parse(xhr.responseText);}catch{}
+   if(xhr.status>=200&&xhr.status<300){status.textContent="Uploaded: "+result.episode.title+" · S"+result.episode.season_number+" E"+result.episode.episode_number;notify("Episode uploaded successfully.");const keepTitle=animeSelect.value;uploadForm.reset();animeSelect.value=keepTitle;await loadSeasonOptions(keepTitle);bar.style.width="100%";await loadCatalogue();}
    else{status.textContent=result.error||"Upload failed. Try again.";notify(status.textContent);}
   };
   xhr.onerror=()=>{submit.disabled=false;status.textContent="Network error. Check your connection and retry.";};xhr.send(data);
@@ -247,6 +294,10 @@ if(uploadForm){
 
 
 
+async function deleteSeason(title,season){
+ if(!isAdmin||!confirm("Delete Season "+season+" and every episode video inside it?"))return;
+ try{const r=await fetch("/api/admin/media/seasons",{method:"DELETE",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({title,season_number:season})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Delete failed");notify("Season and its episodes deleted.");await loadEpisodes(selectedTitle);await loadCatalogue();}catch(e){notify(e.message);}
+}
 async function deleteEpisode(id){
  if(!isAdmin||!confirm("Delete this episode and its stored video permanently?"))return;
  try{const r=await fetch("/api/admin/media/episodes/"+encodeURIComponent(id),{method:"DELETE",credentials:"same-origin"});const d=await r.json();if(!r.ok)throw new Error(d.error||"Delete failed");notify("Episode deleted.");await loadEpisodes(selectedTitle);await loadCatalogue();}catch(e){notify(e.message);}
