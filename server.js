@@ -427,7 +427,7 @@ app.put("/api/user/progress", requireUser, apiLimiter, async(req,res,next)=>{
 app.get("/api/releases", async(req,res,next)=>{
  try{
   const from=String(req.query.from||"").slice(0,10),to=String(req.query.to||"").slice(0,10);
-  const result=await pool.query("SELECT e.id::text AS episode_id,e.title,e.season_number,e.episode_number,e.episode_name,e.release_at,t.poster_key FROM media_episodes e JOIN media_titles t ON t.title=e.title WHERE e.is_published=true AND t.is_published=true AND e.release_at IS NOT NULL AND ($1='' OR e.release_at >= $1::date) AND ($2='' OR e.release_at < ($2::date + 1)) ORDER BY e.release_at,e.title,e.season_number,e.episode_number LIMIT 200",[from,to]);
+  const result=await pool.query("SELECT e.id::text AS episode_id,e.title,e.season_number,e.episode_number,e.episode_name,e.release_at,t.poster_key FROM media_episodes e JOIN media_titles t ON t.title=e.title WHERE e.is_published=true AND t.is_published=true AND e.release_at IS NOT NULL AND e.release_at >= now() AND ($1='' OR e.release_at >= $1::date) AND ($2='' OR e.release_at < ($2::date + 1)) ORDER BY e.release_at,e.title,e.season_number,e.episode_number LIMIT 200",[from,to]);
   const releases=await Promise.all(result.rows.map(async r=>({...r,poster_url:await posterUrl(r.poster_key)})));res.json({releases});
  }catch(error){next(error);}
 });
