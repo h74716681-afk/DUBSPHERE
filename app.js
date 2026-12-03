@@ -5,19 +5,32 @@ const searchPanel=document.querySelector("#search-panel");
 const searchInput=document.querySelector("#search-input");
 const toast=document.querySelector("#toast");
 let activeFilter="All";
+let savedTitles=new Set();
+try{savedTitles=new Set(JSON.parse(localStorage.getItem("dubsphere_my_list")||"[]"))}catch{savedTitles=new Set();}
 let toastTimer;
 let isAdmin=false;
 function notify(message){toast.textContent=message;toast.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove("show"),2800);}
+function renderFilters(){
+ const genres=[...new Set(titles.map(t=>String(t.genre||"").trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+ const options=[{label:"All anime",value:"All"},{label:"My List ("+savedTitles.size+")",value:"My List"},...genres.map(genre=>({label:genre,value:genre}))];
+ if(activeFilter!=="All"&&activeFilter!=="My List"&&!genres.includes(activeFilter))activeFilter="All";
+ filters.innerHTML=options.map(option=>'<button class="filter '+(activeFilter===option.value?"active":"")+'" data-filter="'+escapeHtml(option.value)+'">'+escapeHtml(option.label)+'</button>').join("");
+}
 function renderTitles(){
  const query=(searchInput?.value||"").trim().toLowerCase();
- const visible=titles.filter(t=>!query||t.title.toLowerCase().includes(query)||String(t.genre||"").toLowerCase().includes(query));
- grid.innerHTML=visible.map((t,index)=>`<article class="anime-card" data-title="${escapeHtml(t.title)}">
-  <button class="poster-card art-dynamic ${t.poster_url?"has-poster":""}" data-open="${escapeHtml(t.title)}" ${t.poster_url?'style="background-image:url(&quot;'+escapeHtml(t.poster_url)+'&quot;)"':""} aria-label="View ${escapeHtml(t.title)}">
-   ${t.poster_url?"":'<span class="poster-number">DS / '+String(index+1).padStart(2,"0")+'</span><span class="poster-art">映</span><span class="poster-caption">DUBSPHERE ANIME</span>'}<span class="poster-status">AVAILABLE</span>
-  </button>
-  <div class="card-meta"><div><h3>${escapeHtml(t.title)}</h3><p>${escapeHtml(t.genre||"Anime")} · Hindi fan dub</p></div><span class="quality-tag">OPEN ↗</span></div>
- </article>`).join("");
- if(!visible.length)grid.innerHTML='<p class="empty-state">No anime added yet. Admin can add an anime from Studio.</p>';
+ const visible=titles.filter(t=>{
+  const matchesQuery=[t.title,t.genre,t.description].some(value=>String(value||"").toLowerCase().includes(query));
+  const matchesFilter=activeFilter==="All"||(activeFilter==="My List"?savedTitles.has(t.title):String(t.genre||"").trim()===activeFilter);
+  return matchesQuery&&matchesFilter;
+ });
+ grid.innerHTML=visible.map((t,index)=>'<article class="anime-card" data-title="'+escapeHtml(t.title)+'">'+
+  '<button class="poster-card art-dynamic '+(t.poster_url?"has-poster":"")+'" data-open="'+escapeHtml(t.title)+'" '+(t.poster_url?'style="background-image:url(&quot;'+escapeHtml(t.poster_url)+'&quot;)"':"")+' aria-label="View '+escapeHtml(t.title)+'">'+
+   (t.poster_url?"":'<span class="poster-number">DS / '+String(index+1).padStart(2,"0")+'</span><span class="poster-art">映</span><span class="poster-caption">DUBSPHERE ANIME</span>')+'<span class="poster-status">AVAILABLE</span>'+
+  '</button>'+
+  '<div class="card-meta"><div><h3>'+escapeHtml(t.title)+'</h3><p>'+escapeHtml(t.genre||"Anime")+' · Hindi fan dub</p></div>'+
+  '<button type="button" class="save-title-button '+(savedTitles.has(t.title)?"is-saved":"")+'" data-save="'+escapeHtml(t.title)+'" aria-label="'+(savedTitles.has(t.title)?"Remove from":"Add to")+' My List">'+(savedTitles.has(t.title)?"♥":"＋")+' <span>'+(savedTitles.has(t.title)?"Saved":"My List")+'</span></button></div>'+
+ '</article>').join("");
+ if(!visible.length)grid.innerHTML='<div class="empty-state"><strong>'+(activeFilter==="My List"?"Your list is empty.":"No anime found.")+'</strong><p>'+(activeFilter==="My List"?"Save anime with the My List button to find them here.":"Try another title or genre.")+'</p><button type="button" class="filter" data-clear-filters>Show all anime</button></div>';
 }
 function escapeHtml(value){return String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));}
 async function loadCatalogue(){
@@ -28,13 +41,26 @@ async function loadCatalogue(){
   if(currentUser){
    try{const adminResponse=await fetch("/api/admin/media/catalogue",{credentials:"same-origin"});if(adminResponse.ok){const adminData=await adminResponse.json();titles=adminData.titles||titles;isAdmin=true;}else{isAdmin=false;}}catch{isAdmin=false;}
   }else{isAdmin=false;}
-  renderTitles();
+  renderFilters();renderTitles();
  }catch(error){grid.innerHTML='<p class="empty-state">Anime catalogue could not load. Refresh and try again.</p>';}
 }
 function openModal(id){const modal=document.querySelector(id);modal.classList.add("open");modal.setAttribute("aria-hidden","false");document.body.classList.add("modal-open");}
 function closeModals(){document.querySelectorAll(".modal-backdrop").forEach(m=>{m.classList.remove("open");m.setAttribute("aria-hidden","true");});document.body.classList.remove("modal-open");}
 grid.addEventListener("click",e=>{const button=e.target.closest("[data-open]");if(!button)return;const t=titles.find(x=>x.title===button.dataset.open);if(!t)return;selectedTitle={...t,videoUrl:null,contentId:null,playerTitle:null};document.querySelector("#detail-art").className="detail-art art-dynamic"+(t.poster_url?" has-poster":"");document.querySelector("#detail-art").textContent=t.poster_url?"":"映";document.querySelector("#detail-art").style.backgroundImage=t.poster_url?"url("+JSON.stringify(t.poster_url)+")":"";document.querySelector("#detail-category").textContent="DUBSPHERE / HINDI FAN DUB";document.querySelector("#detail-title").textContent=t.title;document.querySelector("#detail-description").textContent=t.description||"Explore available seasons and episodes of this anime.";document.querySelector("#detail-meta").textContent=(t.genre||"Anime")+" · Hindi fan dub";document.querySelector("#delete-anime").hidden=!isAdmin;loadEpisodes(t);openModal("#detail-modal");});
-filters.addEventListener("click",e=>{const b=e.target.closest("[data-filter]");if(!b)return;activeFilter=b.dataset.filter;filters.querySelectorAll(".filter").forEach(x=>x.classList.toggle("active",x===b));renderTitles();});
+filters.addEventListener("click",e=>{const b=e.target.closest("[data-filter]");if(!b)return;activeFilter=b.dataset.filter;renderFilters();renderTitles();});
+grid.addEventListener("click",e=>{
+ const saveButton=e.target.closest("[data-save]");
+ if(saveButton){
+  e.preventDefault();e.stopPropagation();
+  const title=saveButton.dataset.save;
+  if(savedTitles.has(title)){savedTitles.delete(title);notify("Removed from My List.");}
+  else{savedTitles.add(title);notify("Added to My List.");}
+  try{localStorage.setItem("dubsphere_my_list",JSON.stringify([...savedTitles]));}catch{notify("Browser storage is unavailable.");}
+  renderFilters();renderTitles();return;
+ }
+ const clear=e.target.closest("[data-clear-filters]");
+ if(clear){activeFilter="All";if(searchInput)searchInput.value="";renderFilters();renderTitles();return;}
+});
 document.querySelector("#search-toggle").addEventListener("click",()=>{searchPanel.classList.add("open");searchInput.focus();});
 document.querySelector("#search-close").addEventListener("click",()=>{searchPanel.classList.remove("open");searchInput.value="";renderTitles();});
 searchInput.addEventListener("input",renderTitles);
@@ -136,6 +162,12 @@ document.addEventListener("click",event=>{
  }
 });
 
+document.addEventListener("keydown",event=>{
+ if(event.key!=="Escape")return;
+ if(playerModal?.classList.contains("open")){video.pause();stopPlayback();return;}
+ if(searchPanel?.classList.contains("open")){searchPanel.classList.remove("open");if(searchInput)searchInput.value="";renderTitles();return;}
+ closeModals();
+});
 document.querySelector("#hero-explore").addEventListener("click",()=>document.querySelector("#explore").scrollIntoView({behavior:"smooth"}));
 document.querySelector("#view-all").addEventListener("click",()=>{activeFilter="All";filters.querySelectorAll(".filter").forEach(x=>x.classList.toggle("active",x.dataset.filter==="All"));renderTitles();});
 document.querySelector("#join-button").addEventListener("click",()=>{openModal("#login-modal");notify("Membership checkout is not connected in this preview.");});
