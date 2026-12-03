@@ -443,6 +443,9 @@ app.post("/api/media/titles/:title/reviews", requireUser, apiLimiter, async(req,
   const saved=await pool.query("INSERT INTO media_reviews(user_id,title,rating,body) VALUES($1,$2,$3,$4) ON CONFLICT(user_id,title) DO UPDATE SET rating=EXCLUDED.rating,body=EXCLUDED.body,is_visible=true,updated_at=now() RETURNING id,rating,body,created_at",[req.user.id,title,rating,body]);res.status(201).json({ok:true,review:saved.rows[0]});
  }catch(error){next(error);}
 });
+app.get("/api/admin/reviews", requireUser, requireAdmin, async(_req,res,next)=>{
+ try{const result=await pool.query("SELECT r.id,r.title,r.rating,r.body,r.created_at,u.display_name FROM media_reviews r JOIN users u ON u.id=r.user_id ORDER BY r.created_at DESC LIMIT 100");res.json({reviews:result.rows});}catch(error){next(error);}
+});
 app.delete("/api/media/reviews/:id", requireUser, async(req,res,next)=>{
  try{const removed=await pool.query("DELETE FROM media_reviews WHERE id=$1 AND (user_id=$2 OR $3::boolean) RETURNING id",[req.params.id,req.user.id,isAdminEmail(req.user.email)]);if(!removed.rowCount)return res.status(404).json({error:"Review not found"});res.json({ok:true});}
  catch(error){next(error);}
