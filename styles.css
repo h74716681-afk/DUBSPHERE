@@ -209,3 +209,48 @@ body.modal-open{overflow:hidden}
  .payment-row{grid-template-columns:1fr auto;gap:8px}.payment-row span:last-child{grid-column:1/-1}
 }
 @media(max-width:420px){.desktop-nav{gap:10px}.desktop-nav a{font-size:9px}.brand{font-size:13px}.brand-mark{width:30px;height:30px}.login-button{font-size:9px;padding:10px 11px}.anime-detail-layout{grid-template-columns:1fr}.anime-detail-poster{max-width:220px}.studio-two{grid-template-columns:1fr}}
+
+/* DUBSPHERE experience refresh */
+.mobile-dock{display:none}
+.experience-section{padding:95px 7.2% 105px;background:radial-gradient(ellipse at 50% 0%,#3b111b55,transparent 55%),#0d0c10;border-top:1px solid #ffffff0c;border-bottom:1px solid #ffffff0c}
+.experience-heading{max-width:680px;margin:0 auto 42px;text-align:center}
+.experience-heading .eyebrow{color:#d86b75}
+.experience-heading h2,.fan-banner h2{font:700 clamp(36px,5vw,58px)/1.02 var(--display);letter-spacing:-.055em;margin:0}
+.experience-heading h2 em,.fan-banner h2 em{color:var(--red);font-style:normal}
+.experience-heading>p:last-child{color:#a29ba4;font-size:12px;line-height:1.8;margin:18px auto 0;max-width:430px}
+.experience-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;max-width:1120px;margin:auto}
+.experience-card{position:relative;min-height:250px;padding:27px 25px;background:linear-gradient(145deg,#19141b,#100e12);border:1px solid #39303a;overflow:hidden;transition:transform .28s,border-color .28s,box-shadow .28s}
+.experience-card:after{content:"";position:absolute;width:180px;height:180px;border-radius:50%;right:-90px;bottom:-105px;background:#e92d3b1c;filter:blur(18px);transition:transform .35s}
+.experience-card:hover{transform:translateY(-7px);border-color:#a53c4b;box-shadow:0 18px 55px #0007}
+.experience-card:hover:after{transform:scale(1.8)}
+.experience-index{font-size:8px;letter-spacing:.2em;color:#9a8993}
+.experience-icon{font-size:27px;color:#ff5964;margin:28px 0 17px;text-shadow:0 0 25px #ef343c77}
+.experience-card h3{font:600 20px var(--display);margin:0 0 10px}
+.experience-card p{font-size:11px;line-height:1.8;color:#a49da6;min-height:58px;margin:0 0 20px}
+.experience-card>a{font-size:10px;color:#f07880;position:relative;z-index:1}
+.fan-banner{margin:0 7.2% 100px;padding:48px 6%;display:flex;align-items:center;justify-content:space-between;gap:25px;background:linear-gradient(110deg,#241018,#110f14 68%,#2c111a);border:1px solid #6a2c38;position:relative;overflow:hidden}
+.fan-banner:after{content:"D✦";position:absolute;right:22%;top:-65px;font:700 220px var(--display);color:#ffffff06;pointer-events:none}
+.fan-banner>div,.fan-banner>a{position:relative;z-index:1}
+.fan-banner .eyebrow{color:#d99ca4;margin-bottom:13px}
+.fan-banner>div>p:last-child{color:#b2a7af;font-size:11px;line-height:1.8;max-width:390px;margin:15px 0 0}
+.fan-banner .primary-button{white-space:nowrap}
+.anime-card .poster-card,.anime-card .art-dynamic{transition:transform .35s,filter .35s,box-shadow .35s}
+.anime-card:hover .poster-card{filter:saturate(1.12);box-shadow:0 18px 38px #0008}
+.poster-status{transition:letter-spacing .25s}
+.anime-card:hover .poster-status{letter-spacing:.12em}
+@media(max-width:700px){
+ .mobile-dock{display:grid;position:fixed;z-index:24;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));grid-template-columns:repeat(4,1fr);padding:8px 6px;background:#171419ed;border:1px solid #ffffff20;border-radius:16px;box-shadow:0 12px 45px #000b;backdrop-filter:blur(18px)}
+ .mobile-dock a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#8e8791;padding:4px 0}
+ .mobile-dock a>span{font-size:20px;line-height:1.1}
+ .mobile-dock a>small{font-size:9px;letter-spacing:.04em}
+ .mobile-dock a.active{color:#ff6972}
+ .experience-section{padding:68px 5% 72px}
+ .experience-grid{grid-template-columns:1fr;gap:12px}
+ .experience-card{min-height:0;padding:22px}
+ .experience-icon{margin:18px 0 12px}
+ .experience-card p{min-height:0}
+ .fan-banner{margin:0 5% 70px;padding:32px 25px;display:block}
+ .fan-banner .primary-button{display:inline-block;margin-top:22px}
+ body{padding-bottom:82px}
+}
+@media(min-width:701px){.mobile-dock{display:none!important}}
