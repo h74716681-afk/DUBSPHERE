@@ -331,3 +331,23 @@ body.modal-open{overflow:hidden}
 @media(max-width:700px){.mobile-dock{grid-template-columns:repeat(6,minmax(0,1fr))}.mobile-dock a>small{font-size:8px}}
 
 .admin-review-row{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding:14px 0;border-bottom:1px solid var(--line)}.admin-review-row>div{min-width:0}.admin-review-row strong{font-size:12px}.admin-review-row small{display:block;color:var(--muted);font-size:9px;margin-top:4px}.admin-review-row p{font-size:11px;color:#c9bec6;line-height:1.6;margin:8px 0 0;overflow-wrap:anywhere}
+
+/* Manual WhatsApp membership and admin controls */
+.membership-offer{background:linear-gradient(120deg,#291018,#141116 72%);border:1px solid #78313e}
+.membership-offer h2{font:700 clamp(25px,4vw,34px) var(--display);margin:8px 0}
+.membership-offer h2 em{font-style:normal;color:var(--red)}
+.membership-offer>p:not(.eyebrow){max-width:650px;color:var(--muted);font-size:12px;line-height:1.8}
+.membership-offer>a{display:inline-flex;margin:10px 0}
+.membership-offer>small{display:block;color:#9f929b;font-size:10px}
+.membership-search-row{display:grid;grid-template-columns:minmax(0,1fr) 125px;gap:12px;margin:20px 0}
+.membership-search-row input{width:100%;min-width:0;background:#111014;color:#fff;border:1px solid #40333d;border-radius:8px;padding:12px;font:12px var(--body)}
+.membership-search-row label{display:grid;gap:6px;color:var(--muted);font-size:10px}
+.membership-member-list{display:grid;gap:9px;margin-top:15px}
+.membership-member-row{display:grid;grid-template-columns:42px minmax(0,1fr) auto;align-items:center;gap:12px;padding:12px;border:1px solid var(--line);border-radius:11px;background:#ffffff04}
+.membership-member-avatar,.membership-member-avatar img{width:42px;height:42px;border-radius:50%;object-fit:cover;background:#301720;display:grid;place-items:center}
+.membership-member-info{min-width:0}.membership-member-info strong,.membership-member-info small,.membership-member-info span{display:block;overflow-wrap:anywhere}
+.membership-member-info strong{font-size:12px}.membership-member-info small{font-size:10px;color:var(--muted);margin:3px 0 5px}
+.membership-active,.membership-free{font-size:8px;letter-spacing:.1em;font-weight:700}.membership-active{color:#80d7a0}.membership-free{color:#b4a8b0}
+.membership-member-actions{display:flex;gap:7px}.membership-member-actions button{padding:9px 11px;font-size:10px}
+.membership-member-actions button:disabled{opacity:.35;cursor:not-allowed}
+@media(max-width:560px){.membership-search-row{grid-template-columns:1fr 100px}.membership-member-row{grid-template-columns:36px minmax(0,1fr);gap:9px}.membership-member-avatar,.membership-member-avatar img{width:36px;height:36px}.membership-member-actions{grid-column:2;display:flex}.membership-member-actions button{flex:1}}
