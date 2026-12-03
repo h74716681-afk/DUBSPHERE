@@ -650,7 +650,7 @@ app.get("/api/media/episodes", requireUser, async (req, res, next) => {
     const title = String(req.query.title || "").trim();
     if (!title || title.length > 160) return res.status(400).json({ error: "A valid title is required" });
     const result = await pool.query(
-      "SELECT id, title, season_number, episode_number, episode_name, storage_key, is_published, release_at, intro_start_seconds, intro_end_seconds FROM media_episodes WHERE title = $1 AND ($2::boolean OR is_published = true) ORDER BY season_number, episode_number",
+      "SELECT id, title, season_number, episode_number, episode_name, storage_key, is_published, release_at, intro_start_seconds, intro_end_seconds FROM media_episodes WHERE title = $1 AND ($2::boolean OR is_published = true) AND ($2::boolean OR release_at IS NULL OR release_at <= now()) ORDER BY season_number, episode_number",
       [title, isAdminEmail(req.user.email)]
     );
     const episodes = await Promise.all(result.rows.map(async (episode) => ({
@@ -797,7 +797,7 @@ app.delete("/api/admin/team/:id", requireUser, requireAdmin, async(req,res,next)
 });
 app.get("/api/media/episodes/:id/credits", requireUser, async(req,res,next)=>{
  try{
-  const result=await pool.query("SELECT c.id,c.character_name,c.character_avatar_key,c.credit_role,c.sort_order,m.id AS member_id,m.display_name,m.role,m.avatar_key FROM episode_credits c LEFT JOIN team_members m ON m.id=c.member_id JOIN media_episodes e ON e.id::text=c.episode_id WHERE c.episode_id=$1 AND (e.is_published=true OR $2::boolean) ORDER BY c.sort_order,c.id",[req.params.id,isAdminEmail(req.user.email)]);
+  const result=await pool.query("SELECT c.id,c.character_name,c.character_avatar_key,c.credit_role,c.sort_order,m.id AS member_id,m.display_name,m.role,m.avatar_key FROM episode_credits c LEFT JOIN team_members m ON m.id=c.member_id JOIN media_episodes e ON e.id::text=c.episode_id WHERE c.episode_id=$1 AND (e.is_published=true OR $2::boolean) AND ($2::boolean OR e.release_at IS NULL OR e.release_at <= now()) ORDER BY c.sort_order,c.id",[req.params.id,isAdminEmail(req.user.email)]);
   const credits=await Promise.all(result.rows.map(async c=>({...c,avatar_url:await teamAvatarUrl(c.avatar_key),character_avatar_url:await teamAvatarUrl(c.character_avatar_key)})));
   res.json({credits});
  }catch(error){next(error);}
