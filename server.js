@@ -874,7 +874,7 @@ async function initializeMediaLibrary(){
   season_name VARCHAR(100) NOT NULL DEFAULT '',
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   PRIMARY KEY (title, season_number)
- )
+ )`);
  await pool.query("ALTER TABLE media_upload_intents ADD COLUMN IF NOT EXISTS release_at TIMESTAMPTZ, ADD COLUMN IF NOT EXISTS intro_start_seconds INTEGER, ADD COLUMN IF NOT EXISTS intro_end_seconds INTEGER");
  await pool.query("ALTER TABLE media_episodes ADD COLUMN IF NOT EXISTS release_at TIMESTAMPTZ, ADD COLUMN IF NOT EXISTS intro_start_seconds INTEGER, ADD COLUMN IF NOT EXISTS intro_end_seconds INTEGER");
  await pool.query("CREATE TABLE IF NOT EXISTS user_watchlist(user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,title VARCHAR(160) NOT NULL REFERENCES media_titles(title) ON DELETE CASCADE,created_at TIMESTAMPTZ NOT NULL DEFAULT now(),PRIMARY KEY(user_id,title))");
@@ -882,8 +882,6 @@ async function initializeMediaLibrary(){
  await pool.query("CREATE INDEX IF NOT EXISTS user_watch_progress_recent_idx ON user_watch_progress(user_id,updated_at DESC)");
  await pool.query("CREATE TABLE IF NOT EXISTS media_reviews(id BIGSERIAL PRIMARY KEY,user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,title VARCHAR(160) NOT NULL REFERENCES media_titles(title) ON DELETE CASCADE,rating SMALLINT NOT NULL CHECK(rating BETWEEN 1 AND 5),body VARCHAR(1200) NOT NULL,is_visible BOOLEAN NOT NULL DEFAULT true,created_at TIMESTAMPTZ NOT NULL DEFAULT now(),updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),UNIQUE(user_id,title))");
  await pool.query("CREATE INDEX IF NOT EXISTS media_reviews_title_idx ON media_reviews(title,created_at DESC)");
-`);
-
  await pool.query(`CREATE TABLE IF NOT EXISTS team_members (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   display_name VARCHAR(100) NOT NULL,
