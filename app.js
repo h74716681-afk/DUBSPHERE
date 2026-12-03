@@ -26,8 +26,8 @@ async function loadCatalogue(){
   if(!response.ok)throw new Error("Catalogue unavailable");
   let data=await response.json();titles=data.titles||[];
   if(currentUser){
-   try{const adminResponse=await fetch("/api/admin/media/catalogue",{credentials:"same-origin"});if(adminResponse.ok){const adminData=await adminResponse.json();titles=adminData.titles||titles;}}catch{}
-  }
+   try{const adminResponse=await fetch("/api/admin/media/catalogue",{credentials:"same-origin"});if(adminResponse.ok){const adminData=await adminResponse.json();titles=adminData.titles||titles;isAdmin=true;}else{isAdmin=false;}}catch{isAdmin=false;}
+  }else{isAdmin=false;}
   renderTitles();
  }catch(error){grid.innerHTML='<p class="empty-state">Anime catalogue could not load. Refresh and try again.</p>';}
 }
@@ -91,7 +91,7 @@ async function logoutUser(){
  try{
   const response=await fetch("/api/auth/logout",{method:"POST",credentials:"same-origin"});
   if(!response.ok)throw new Error("Logout failed");
-  currentUser=null;accountInfo=null;updateAuthUI();notify("You have signed out.");
+  currentUser=null;accountInfo=null;isAdmin=false;updateAuthUI();loadCatalogue();notify("You have signed out.");
  }catch{notify("Could not sign out. Try again.");}
 }
 async function handleGoogleCredential(response){
@@ -99,7 +99,7 @@ async function handleGoogleCredential(response){
   const result=await fetch("/api/auth/google",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({credential:response.credential})});
   const data=await result.json();
   if(!result.ok)throw new Error(data.error||"Google sign-in failed");
-  currentUser=data.user;updateAuthUI();closeModals();notify("Welcome to DUBSPHERE, "+(currentUser.display_name||"member")+"!");
+  currentUser=data.user;updateAuthUI();closeModals();loadCatalogue();notify("Welcome to DUBSPHERE, "+(currentUser.display_name||"member")+"!");
  }catch(error){notify(error.message||"Sign-in failed. Please try again.");}
 }
 async function initializeAuth(){
