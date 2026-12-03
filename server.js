@@ -395,8 +395,6 @@ app.post("/api/playback/stop", requireUser, async (req, res, next) => {
   } finally { client.release(); }
 });
 
-app.get("/api/account", requireUser, async (req, res, next) => {
-
 app.get("/api/user/library", requireUser, async(req,res,next)=>{
  try{
   const [list,progress,stats]=await Promise.all([
@@ -450,6 +448,10 @@ app.delete("/api/media/reviews/:id", requireUser, async(req,res,next)=>{
  try{const removed=await pool.query("DELETE FROM media_reviews WHERE id=$1 AND (user_id=$2 OR $3::boolean) RETURNING id",[req.params.id,req.user.id,isAdminEmail(req.user.email)]);if(!removed.rowCount)return res.status(404).json({error:"Review not found"});res.json({ok:true});}
  catch(error){next(error);}
 });
+
+
+app.get("/api/account", requireUser, async (req, res, next) => {
+
 
 
   try {
