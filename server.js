@@ -396,6 +396,62 @@ app.post("/api/playback/stop", requireUser, async (req, res, next) => {
 });
 
 app.get("/api/account", requireUser, async (req, res, next) => {
+
+app.get("/api/user/library", requireUser, async(req,res,next)=>{
+ try{
+  const [list,progress,stats]=await Promise.all([
+   pool.query("SELECT w.title,t.genre,t.poster_key,w.created_at FROM user_watchlist w LEFT JOIN media_titles t ON t.title=w.title WHERE w.user_id=$1 ORDER BY w.created_at DESC",[req.user.id]),
+   pool.query("SELECT p.episode_id,p.current_seconds,p.duration_seconds,p.completed,p.updated_at,e.title,e.season_number,e.episode_number,e.episode_name FROM user_watch_progress p JOIN media_episodes e ON e.id::text=p.episode_id WHERE p.user_id=$1 ORDER BY p.updated_at DESC LIMIT 50",[req.user.id]),
+   pool.query("SELECT COUNT(*) FILTER (WHERE completed) AS completed_episodes,COUNT(*) AS episodes_started,COALESCE(SUM(total_watch_seconds),0) AS total_watch_seconds FROM user_watch_progress WHERE user_id=$1",[req.user.id])]);
+  const watchlist=await Promise.all(list.rows.map(async r=>({title:r.title,genre:r.genre,poster_url:await posterUrl(r.poster_key),saved_at:r.created_at})));
+  res.json({watchlist,progress:progress.rows,stats:stats.rows[0]});
+ }catch(error){next(error);}
+});
+app.post("/api/user/watchlist", requireUser, async(req,res,next)=>{
+ try{const title=String(req.body?.title||"").trim();if(!title||title.length>160)return res.status(400).json({error:"A valid anime title is required"});
+  const exists=await pool.query("SELECT 1 FROM media_titles WHERE title=$1 AND is_published=true",[title]);if(!exists.rowCount)return res.status(404).json({error:"Anime not found"});
+  await pool.query("INSERT INTO user_watchlist(user_id,title) VALUES($1,$2) ON CONFLICT(user_id,title) DO NOTHING",[req.user.id,title]);res.status(201).json({ok:true,title});
+ }catch(error){next(error);}
+});
+app.delete("/api/user/watchlist/:title", requireUser, async(req,res,next)=>{
+ try{await pool.query("DELETE FROM user_watchlist WHERE user_id=$1 AND title=$2",[req.user.id,req.params.title]);res.json({ok:true});}catch(error){next(error);}
+});
+app.put("/api/user/progress", requireUser, apiLimiter, async(req,res,next)=>{
+ try{
+  const episodeId=String(req.body?.episode_id||"").trim(),current=Math.max(0,Math.floor(Number(req.body?.current_seconds)||0)),duration=Math.max(0,Math.floor(Number(req.body?.duration_seconds)||0));
+  if(!episodeId||episodeId.length>80)return res.status(400).json({error:"Invalid playback progress"});
+  const episode=await pool.query("SELECT id FROM media_episodes WHERE id::text=$1 AND is_published=true",[episodeId]);if(!episode.rowCount)return res.status(404).json({error:"Episode not found"});
+  const completed=duration>0&&current/duration>=0.95;
+  const saved=await pool.query("INSERT INTO user_watch_progress(user_id,episode_id,current_seconds,duration_seconds,completed,total_watch_seconds,updated_at) VALUES($1,$2,$3,$4,$5,$6,now()) ON CONFLICT(user_id,episode_id) DO UPDATE SET total_watch_seconds=user_watch_progress.total_watch_seconds+GREATEST(0,LEAST(60,EXCLUDED.current_seconds-user_watch_progress.current_seconds)),current_seconds=EXCLUDED.current_seconds,duration_seconds=GREATEST(EXCLUDED.duration_seconds,user_watch_progress.duration_seconds),completed=EXCLUDED.completed,updated_at=now() RETURNING current_seconds,duration_seconds,completed",[req.user.id,episodeId,current,duration,completed,Math.min(current,60)]);
+  res.json({ok:true,progress:saved.rows[0]});
+ }catch(error){next(error);}
+});
+app.get("/api/releases", async(req,res,next)=>{
+ try{
+  const from=String(req.query.from||"").slice(0,10),to=String(req.query.to||"").slice(0,10);
+  const result=await pool.query("SELECT e.id::text AS episode_id,e.title,e.season_number,e.episode_number,e.episode_name,e.release_at,t.poster_key FROM media_episodes e JOIN media_titles t ON t.title=e.title WHERE e.is_published=true AND t.is_published=true AND e.release_at IS NOT NULL AND ($1='' OR e.release_at >= $1::date) AND ($2='' OR e.release_at < ($2::date + 1)) ORDER BY e.release_at,e.title,e.season_number,e.episode_number LIMIT 200",[from,to]);
+  const releases=await Promise.all(result.rows.map(async r=>({...r,poster_url:await posterUrl(r.poster_key)})));res.json({releases});
+ }catch(error){next(error);}
+});
+app.get("/api/media/titles/:title/reviews", async(req,res,next)=>{
+ try{const title=String(req.params.title||"").slice(0,160);const [summary,reviews]=await Promise.all([
+  pool.query("SELECT COUNT(*)::int AS review_count,ROUND(AVG(rating)::numeric,1) AS average_rating FROM media_reviews WHERE title=$1 AND is_visible=true",[title]),
+  pool.query("SELECT r.id,r.rating,r.body,r.created_at,u.display_name,u.avatar_url FROM media_reviews r JOIN users u ON u.id=r.user_id WHERE r.title=$1 AND r.is_visible=true ORDER BY r.created_at DESC LIMIT 50",[title])]);res.json({summary:summary.rows[0],reviews:reviews.rows});
+ }catch(error){next(error);}
+});
+app.post("/api/media/titles/:title/reviews", requireUser, apiLimiter, async(req,res,next)=>{
+ try{const title=String(req.params.title||"").slice(0,160),rating=Number(req.body?.rating),body=String(req.body?.body||"").trim().slice(0,1200);
+  if(!Number.isInteger(rating)||rating<1||rating>5||body.length<3)return res.status(400).json({error:"Choose a 1–5 star rating and write at least 3 characters."});
+  const exists=await pool.query("SELECT 1 FROM media_titles WHERE title=$1 AND is_published=true",[title]);if(!exists.rowCount)return res.status(404).json({error:"Anime not found"});
+  const saved=await pool.query("INSERT INTO media_reviews(user_id,title,rating,body) VALUES($1,$2,$3,$4) ON CONFLICT(user_id,title) DO UPDATE SET rating=EXCLUDED.rating,body=EXCLUDED.body,is_visible=true,updated_at=now() RETURNING id,rating,body,created_at",[req.user.id,title,rating,body]);res.status(201).json({ok:true,review:saved.rows[0]});
+ }catch(error){next(error);}
+});
+app.delete("/api/media/reviews/:id", requireUser, async(req,res,next)=>{
+ try{const removed=await pool.query("DELETE FROM media_reviews WHERE id=$1 AND (user_id=$2 OR $3::boolean) RETURNING id",[req.params.id,req.user.id,isAdminEmail(req.user.email)]);if(!removed.rowCount)return res.status(404).json({error:"Review not found"});res.json({ok:true});}
+ catch(error){next(error);}
+});
+
+
   try {
     const entitlement = await getEntitlement(pool, req.user.id);
     const payments = await pool.query(
@@ -450,6 +506,10 @@ app.post("/api/admin/media/upload-intent", requireUser, requireAdmin, async (req
     const title=String(req.body?.title||"").trim(), season=Number(req.body?.season_number), episode=Number(req.body?.episode_number);
     const name=String(req.body?.episode_name||"").trim().slice(0,120), contentType=String(req.body?.file_type||""), size=Number(req.body?.file_size);
     const published=Boolean(req.body?.is_published);
+    const releaseAt=String(req.body?.release_at||"").trim()||null;
+    const introStart=Math.max(0,Math.floor(Number(req.body?.intro_start_seconds)||0));
+    const introEnd=Math.max(0,Math.floor(Number(req.body?.intro_end_seconds)||0));
+    if(introEnd>0&&introEnd<=introStart)return res.status(400).json({error:"Intro end must be after intro start"});
     const allowed={"video/mp4":"mp4","video/webm":"webm","video/quicktime":"mov"};
     if(!title||title.length>160||!Number.isInteger(season)||season<1||season>99||!Number.isInteger(episode)||episode<1||episode>999) return res.status(400).json({error:"Choose an anime and season, then enter a valid episode number"});
     if(!allowed[contentType]) return res.status(400).json({error:"Choose an MP4, WebM, or MOV video"});
@@ -461,7 +521,7 @@ app.post("/api/admin/media/upload-intent", requireUser, requireAdmin, async (req
     if(!selected) return res.status(507).json({error:"All connected storage pools are full. Connect another storage project or remove old files."});
     const objectKey="episodes/"+crypto.randomUUID()+"."+allowed[contentType], uploadId=crypto.randomUUID();
     const url=await getSignedUrl(selected.target.client,new PutObjectCommand({Bucket:selected.target.bucket,Key:objectKey,ContentType:contentType}),{expiresIn:900});
-    await pool.query("INSERT INTO media_upload_intents(id,user_id,title,season_number,episode_number,episode_name,is_published,storage_id,object_key,content_type,expected_size,expires_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,now()+interval '15 minutes')",[uploadId,req.user.id,title,season,episode,name,published,selected.target.id,objectKey,contentType,size]);
+    await pool.query("INSERT INTO media_upload_intents(id,user_id,title,season_number,episode_number,episode_name,is_published,storage_id,object_key,content_type,expected_size,release_at,intro_start_seconds,intro_end_seconds,expires_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,now()+interval '15 minutes')",[uploadId,req.user.id,title,season,episode,name,published,selected.target.id,objectKey,contentType,size,releaseAt,introStart,introEnd]);
     res.status(201).json({upload_id:uploadId,upload_url:url,headers:{"Content-Type":contentType},expires_in:900,storage_name:selected.target.name});
   } catch(error){next(error);}
 });
@@ -481,7 +541,7 @@ app.post("/api/admin/media/upload-finalize", requireUser, requireAdmin, async (r
       await client.query("ROLLBACK");return res.status(400).json({error:"Uploaded file did not match the selected file size or type"});
     }
     const storedKey=target.id+"::"+intent.object_key;
-    const saved=await client.query("INSERT INTO media_episodes(title,season_number,episode_number,episode_name,storage_key,content_type,size_bytes,is_published,created_by) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id,title,season_number,episode_number,episode_name,is_published",[intent.title,intent.season_number,intent.episode_number,intent.episode_name,storedKey,intent.content_type,intent.expected_size,intent.is_published,req.user.id]);
+    const saved=await client.query("INSERT INTO media_episodes(title,season_number,episode_number,episode_name,storage_key,content_type,size_bytes,is_published,created_by,release_at,intro_start_seconds,intro_end_seconds) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING id,title,season_number,episode_number,episode_name,is_published,release_at,intro_start_seconds,intro_end_seconds",[intent.title,intent.season_number,intent.episode_number,intent.episode_name,storedKey,intent.content_type,intent.expected_size,intent.is_published,req.user.id,intent.release_at,intent.intro_start_seconds,intent.intro_end_seconds]);
     await client.query("UPDATE media_upload_intents SET consumed_at=now() WHERE id=$1",[uploadId]);
     await client.query("COMMIT");
     res.status(201).json({ok:true,episode:saved.rows[0],storage_name:target.name});
@@ -579,12 +639,12 @@ app.get("/api/media/episodes", requireUser, async (req, res, next) => {
     const title = String(req.query.title || "").trim();
     if (!title || title.length > 160) return res.status(400).json({ error: "A valid title is required" });
     const result = await pool.query(
-      "SELECT id, title, season_number, episode_number, episode_name, storage_key, is_published FROM media_episodes WHERE title = $1 AND ($2::boolean OR is_published = true) ORDER BY season_number, episode_number",
+      "SELECT id, title, season_number, episode_number, episode_name, storage_key, is_published, release_at, intro_start_seconds, intro_end_seconds FROM media_episodes WHERE title = $1 AND ($2::boolean OR is_published = true) ORDER BY season_number, episode_number",
       [title, isAdminEmail(req.user.email)]
     );
     const episodes = await Promise.all(result.rows.map(async (episode) => ({
       id: episode.id, title: episode.title, season_number: episode.season_number,
-      episode_number: episode.episode_number, episode_name: episode.episode_name, is_published: episode.is_published,
+      episode_number: episode.episode_number, episode_name: episode.episode_name, is_published: episode.is_published, release_at: episode.release_at, intro_start_seconds: episode.intro_start_seconds, intro_end_seconds: episode.intro_end_seconds,
       video_url: await signedStorageUrl(episode.storage_key, 3600)
     })));
     res.json({ episodes });
@@ -592,6 +652,10 @@ app.get("/api/media/episodes", requireUser, async (req, res, next) => {
 });
 
 app.delete("/api/admin/media/episodes/:id", requireUser, requireAdmin, async (req, res, next) => {
+app.patch("/api/admin/media/episodes/:id/settings", requireUser, requireAdmin, async(req,res,next)=>{
+ try{const releaseAt=String(req.body?.release_at||"").trim()||null,start=Math.max(0,Math.floor(Number(req.body?.intro_start_seconds)||0)),end=Math.max(0,Math.floor(Number(req.body?.intro_end_seconds)||0));if(end>0&&end<=start)return res.status(400).json({error:"Intro end must be after intro start"});const saved=await pool.query("UPDATE media_episodes SET release_at=$2,intro_start_seconds=$3,intro_end_seconds=$4 WHERE id::text=$1 RETURNING id,release_at,intro_start_seconds,intro_end_seconds",[req.params.id,releaseAt,start,end||null]);if(!saved.rowCount)return res.status(404).json({error:"Episode not found"});res.json({ok:true,episode:saved.rows[0]});}catch(error){next(error);}
+});
+
   try {
     const found = await pool.query("SELECT id, storage_key FROM media_episodes WHERE id = $1", [req.params.id]);
     if (!found.rowCount) return res.status(404).json({ error: "Episode not found" });
@@ -789,6 +853,15 @@ app.use((error, _req, res, _next) => {
 async function initializeMediaLibrary(){
  await pool.query("CREATE TABLE IF NOT EXISTS media_upload_intents (id UUID PRIMARY KEY,user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,title VARCHAR(160) NOT NULL,season_number INTEGER NOT NULL,episode_number INTEGER NOT NULL,episode_name VARCHAR(120) NOT NULL DEFAULT '',is_published BOOLEAN NOT NULL DEFAULT TRUE,storage_id VARCHAR(40) NOT NULL,object_key TEXT NOT NULL,content_type VARCHAR(80) NOT NULL,expected_size BIGINT NOT NULL,expires_at TIMESTAMPTZ NOT NULL,consumed_at TIMESTAMPTZ,created_at TIMESTAMPTZ NOT NULL DEFAULT now())");
  await pool.query("CREATE INDEX IF NOT EXISTS media_upload_intents_expiry_idx ON media_upload_intents(expires_at)");
+
+ await pool.query("ALTER TABLE media_upload_intents ADD COLUMN IF NOT EXISTS release_at TIMESTAMPTZ, ADD COLUMN IF NOT EXISTS intro_start_seconds INTEGER, ADD COLUMN IF NOT EXISTS intro_end_seconds INTEGER");
+ await pool.query("ALTER TABLE media_episodes ADD COLUMN IF NOT EXISTS release_at TIMESTAMPTZ, ADD COLUMN IF NOT EXISTS intro_start_seconds INTEGER, ADD COLUMN IF NOT EXISTS intro_end_seconds INTEGER");
+ await pool.query("CREATE TABLE IF NOT EXISTS user_watchlist(user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,title VARCHAR(160) NOT NULL REFERENCES media_titles(title) ON DELETE CASCADE,created_at TIMESTAMPTZ NOT NULL DEFAULT now(),PRIMARY KEY(user_id,title))");
+ await pool.query("CREATE TABLE IF NOT EXISTS user_watch_progress(user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,episode_id TEXT NOT NULL,current_seconds INTEGER NOT NULL DEFAULT 0,duration_seconds INTEGER NOT NULL DEFAULT 0,completed BOOLEAN NOT NULL DEFAULT false,total_watch_seconds BIGINT NOT NULL DEFAULT 0,updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),PRIMARY KEY(user_id,episode_id))");
+ await pool.query("CREATE INDEX IF NOT EXISTS user_watch_progress_recent_idx ON user_watch_progress(user_id,updated_at DESC)");
+ await pool.query("CREATE TABLE IF NOT EXISTS media_reviews(id BIGSERIAL PRIMARY KEY,user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,title VARCHAR(160) NOT NULL REFERENCES media_titles(title) ON DELETE CASCADE,rating SMALLINT NOT NULL CHECK(rating BETWEEN 1 AND 5),body VARCHAR(1200) NOT NULL,is_visible BOOLEAN NOT NULL DEFAULT true,created_at TIMESTAMPTZ NOT NULL DEFAULT now(),updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),UNIQUE(user_id,title))");
+ await pool.query("CREATE INDEX IF NOT EXISTS media_reviews_title_idx ON media_reviews(title,created_at DESC)");
+
  await pool.query(`CREATE TABLE IF NOT EXISTS media_titles (
   title VARCHAR(160) PRIMARY KEY,
   genre VARCHAR(80) NOT NULL DEFAULT '',
