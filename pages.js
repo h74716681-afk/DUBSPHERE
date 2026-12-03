@@ -46,18 +46,55 @@ async function explorePage(){
  }catch(e){grid.innerHTML='<p class="empty-state">Could not load anime. Refresh and try again.</p>';}
 }
 async function animePage(){
- const root=$("#anime-detail-content"),title=decodeURIComponent(location.pathname.split("/").slice(2).join("/"));
+ const root=$("#anime-detail-content");
+ const title=decodeURIComponent(location.pathname.split("/").slice(2).join("/"));
  try{
-  const titles=await loadTitles(),anime=titles.find(t=>t.title.toLowerCase()===title.toLowerCase());
-  if(!anime){root.innerHTML='<div class="empty-state">Anime not found. <a href="/explore">Back to Explore</a></div>';return;}
-  root.innerHTML='<div class="anime-detail-layout"><div class="anime-detail-poster '+(anime.poster_url?"has-poster":"")+'" '+posterStyle(anime)+'>'+(anime.poster_url?"":"映")+'</div><div class="anime-detail-copy"><p class="eyebrow">DUBSPHERE / HINDI FAN DUB</p><h1>'+esc(anime.title)+'</h1><p class="detail-genre">'+esc(anime.genre||"Anime")+'</p><p class="detail-description">'+esc(anime.description||"A Hindi fan-dub title from DUBSPHERE.")+'</p><div class="detail-actions"><button class="primary-button" id="anime-start">Watch episodes <span>↗</span></button><button class="secondary-button" id="anime-save">'+(saved.has(anime.title)?"♥ Saved":"＋ My List")+'</button></div></div></div><section class="episode-section"><div class="section-heading"><div><p class="eyebrow">EPISODE GUIDE</p><h2>Seasons & <em>episodes.</em></h2></div></div><div id="anime-episodes"><p class="empty-state">Sign in to view episodes.</p></div></section>';
-  $("#anime-start").onclick=()=>{$("#anime-episodes").scrollIntoView({behavior:"smooth"});};
-  $("#anime-save").onclick=()=>{if(saved.has(anime.title))saved.delete(anime.title);else saved.add(anime.title);localStorage.setItem("dubsphere_my_list",JSON.stringify([...saved]));$("#anime-save").textContent=saved.has(anime.title)?"♥ Saved":"＋ My List";};
+  await loadTitles();
+  const anime=catalogue.find(item=>item.title.toLowerCase()===title.toLowerCase());
+  if(!anime){
+   root.innerHTML='<div class="empty-state">Anime not found. <a href="/explore">Back to Explore</a></div>';
+   return;
+  }
+  const poster=anime.poster_url?'<div class="anime-detail-poster has-poster" '+posterStyle(anime)+'></div>':'<div class="anime-detail-poster">映</div>';
+  root.innerHTML=
+   '<div class="anime-detail-layout">'+poster+
+   '<div class="anime-detail-copy"><p class="eyebrow">DUBSPHERE / HINDI FAN DUB</p>'+
+   '<h1>'+esc(anime.title)+'</h1><p class="detail-genre">'+esc(anime.genre||"Anime")+'</p>'+
+   '<p class="detail-description">'+esc(anime.description||"A Hindi fan-dub title from DUBSPHERE.")+'</p>'+
+   '<div class="detail-actions"><button class="primary-button" id="anime-start">Watch episodes ↗</button>'+
+   '<button class="secondary-button" id="anime-save">'+(saved.has(anime.title)?"♥ Saved":"＋ My List")+'</button></div></div></div>'+
+   '<section class="episode-section"><div class="section-heading"><div><p class="eyebrow">EPISODE GUIDE</p><h2>Seasons &amp; <em>episodes.</em></h2></div></div>'+
+   '<div id="anime-episodes"><p class="empty-state">Loading seasons and episodes…</p></div></section>';
+  $("#anime-start").onclick=()=>$("#anime-episodes").scrollIntoView({behavior:"smooth"});
+  $("#anime-save").onclick=()=>{
+   if(saved.has(anime.title))saved.delete(anime.title);else saved.add(anime.title);
+   localStorage.setItem("dubsphere_my_list",JSON.stringify([...saved]));
+   $("#anime-save").textContent=saved.has(anime.title)?"♥ Saved":"＋ My List";
+  };
   const box=$("#anime-episodes");
-  if(!user){box.innerHTML='<div class="empty-state">Sign in to browse and play episodes.<br><button class="primary-button" id="episode-signin">Sign in with Google</button></div>';$("#episode-signin").onclick=openLogin;return;}
-  const [eps,ss]=await Promise.all([api("/api/media/episodes?title="+encodeURIComponent(anime.title)),api("/api/media/seasons?title="+encodeURIComponent(anime.title))]);
-  box.innerHTML=(ss.seasons||[]).map(season=>'<section class="season-block"><h3 class="season-heading">Season '+season.season_number+(season.season_name?" · "+esc(season.season_name):"")+'</h3><div class="episode-grid">'+(eps.episodes||[]).filter(ep=>Number(ep.season_number)===Number(season.season_number)).map(ep=>'<a class="episode-card" href="/watch?title='+encodeURIComponent(anime.title)+'&episode='+encodeURIComponent(ep.id)+'"><span class="episode-number">EP '+String(ep.episode_number).padStart(2,"0")+'</span><strong>'+esc(ep.episode_name||("Episode "+ep.episode_number))+'</strong><span>Play episode ↗</span></a>').join("")||'<p class="season-empty">Episodes coming soon.</p>')+'</div></section>').join("")||'<p class="empty-state">No seasons have been added yet.</p>';
- }catch(e){root.innerHTML='<p class="empty-state">'+esc(e.message)+'</p>';}
+  if(!user){
+   box.innerHTML='<div class="empty-state">Sign in to browse and play episodes.<br><button class="primary-button" id="episode-signin">Sign in with Google</button></div>';
+   $("#episode-signin").onclick=openLogin;
+   return;
+  }
+  const epData=await api("/api/media/episodes?title="+encodeURIComponent(anime.title));
+  const seasonData=await api("/api/media/seasons?title="+encodeURIComponent(anime.title));
+  const seasons=seasonData.seasons||[];
+  if(!seasons.length){box.innerHTML='<p class="empty-state">No seasons have been added yet.</p>';return;}
+  box.innerHTML=seasons.map(season=>{
+   const episodes=(epData.episodes||[]).filter(ep=>Number(ep.season_number)===Number(season.season_number));
+   const episodeMarkup=episodes.map(ep=>
+    '<a class="episode-card" href="/watch?title='+encodeURIComponent(anime.title)+'&episode='+encodeURIComponent(ep.id)+'">'+
+    '<span class="episode-number">EP '+String(ep.episode_number).padStart(2,"0")+'</span>'+
+    '<strong>'+esc(ep.episode_name||("Episode "+ep.episode_number))+'</strong><span>Play episode ↗</span></a>'
+   ).join("");
+   return '<section class="season-block"><h3 class="season-heading">Season '+season.season_number+
+    (season.season_name?" · "+esc(season.season_name):"")+'</h3><div class="episode-grid">'+
+    (episodeMarkup||'<p class="season-empty">Episodes coming soon.</p>')+'</div></section>';
+  }).join("");
+ }catch(e){
+  root.innerHTML='<p class="empty-state">'+esc(e.message)+'</p>';
+ }
 }
 async function watchPage(){
  video=$("#watch-video");const params=new URLSearchParams(location.search),title=params.get("title")||"",id=params.get("episode")||"";
