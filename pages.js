@@ -115,10 +115,36 @@ async function watchPage(){
  }catch(e){$("#watch-message").textContent=e.message;}
 }
 async function accountPage(){
- const root=$("#account-content");if(!user){root.innerHTML='<div class="account-panel"><h2>Sign in to view your account.</h2><p>Your trial and membership details are private to your account.</p><button class="primary-button" id="account-signin">Continue with Google ↗</button></div>';$("#account-signin").onclick=openLogin;return;}
- try{const d=await api("/api/account"),e=d.entitlement||{},u=d.user||user;root.innerHTML='<div class="account-grid"><section class="account-panel"><p class="eyebrow">MEMBER PROFILE</p><h2>'+esc(u.display_name||"DUBSPHERE member")+'</h2><p>'+esc(u.email||"")+'</p><a class="secondary-button" href="/explore">Browse anime ↗</a></section><section class="account-panel"><p class="eyebrow">YOUR ACCESS</p><h2>'+(e.premium?"Premium active":"Free account")+'</h2><p>'+(e.premium?"Access active until "+new Date(e.expires_at).toLocaleDateString():"Trial remaining: "+fmt(e.trial_seconds_remaining))+'</p><a class="primary-button" href="/">Explore membership ↗</a></section></div><section class="account-panel payment-panel"><p class="eyebrow">PAYMENT HISTORY</p><h2>Transactions</h2>'+(d.payments||[]).map(p=>'<div class="payment-row"><span>'+new Date(p.created_at).toLocaleDateString()+'</span><strong>₹'+(Number(p.amount_paise||0)/100).toFixed(2)+'</strong><span>'+esc(p.status)+'</span></div>').join("")||'<p>No payment records yet.</p>'+'</section><button class="logout-button" id="account-logout">Sign out ↗</button>';
- $("#account-logout").onclick=async()=>{try{await api("/api/auth/logout",{method:"POST"});}catch{}location.href="/";};
- }catch(e){root.innerHTML='<p class="empty-state">'+esc(e.message)+'</p>';}
+ const root=$("#account-content");
+ if(!user){
+  root.innerHTML='<div class="account-panel"><h2>Sign in to view your account.</h2><p>Your trial and membership details are private to your account.</p><button class="primary-button" id="account-signin">Continue with Google ↗</button></div>';
+  $("#account-signin").onclick=openLogin;
+  return;
+ }
+ try{
+  const data=await api("/api/account");
+  const entitlement=data.entitlement||{};
+  const member=data.user||user;
+  const payments=data.payments||[];
+  const paymentMarkup=payments.length?payments.map(p=>
+   '<div class="payment-row"><span>'+new Date(p.created_at).toLocaleDateString()+'</span>'+
+   '<strong>₹'+(Number(p.amount_paise||0)/100).toFixed(2)+'</strong>'+
+   '<span>'+esc(p.status)+'</span></div>'
+  ).join(""):'<p>No payment records yet.</p>';
+  root.innerHTML=
+   '<div class="account-grid"><section class="account-panel"><p class="eyebrow">MEMBER PROFILE</p>'+
+   '<h2>'+esc(member.display_name||"DUBSPHERE member")+'</h2><p>'+esc(member.email||"")+'</p>'+
+   '<a class="secondary-button" href="/explore">Browse anime ↗</a></section>'+
+   '<section class="account-panel"><p class="eyebrow">YOUR ACCESS</p>'+
+   '<h2>'+(entitlement.premium?"Premium active":"Free account")+'</h2>'+
+   '<p>'+(entitlement.premium?"Access active until "+new Date(entitlement.expires_at).toLocaleDateString():"Trial remaining: "+fmt(entitlement.trial_seconds_remaining))+'</p>'+
+   '<a class="primary-button" href="/">Explore membership ↗</a></section></div>'+
+   '<section class="account-panel payment-panel"><p class="eyebrow">PAYMENT HISTORY</p><h2>Transactions</h2>'+
+   paymentMarkup+'</section><button class="logout-button" id="account-logout">Sign out ↗</button>';
+  $("#account-logout").onclick=async()=>{try{await api("/api/auth/logout",{method:"POST"});}catch{}location.href="/";};
+ }catch(e){
+  root.innerHTML='<p class="empty-state">'+esc(e.message)+'</p>';
+ }
 }
 async function studioPage(){
  const root=$("#studio-content");if(!user){root.innerHTML='<div class="account-panel"><h2>Administrator sign-in required.</h2><button class="primary-button" id="studio-signin">Sign in with Google</button></div>';$("#studio-signin").onclick=openLogin;return;}
