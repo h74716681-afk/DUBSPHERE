@@ -544,14 +544,14 @@ app.post("/api/admin/media/upload", requireUser, requireAdmin, (req, res, next) 
 async function teamAvatarUrl(key) { return posterUrl(key); }
 app.get("/api/team", async (_req,res,next) => {
   try {
-    const result = await pool.query("SELECT id, display_name, role, bio, avatar_key, joined_at FROM team_members WHERE is_visible=true ORDER BY CASE role WHEN 'Owner' THEN 1 WHEN 'Admin' THEN 2 WHEN 'Manager' THEN 3 WHEN 'Editor' THEN 4 ELSE 5 END, display_name");
+    const result = await pool.query("SELECT id, display_name, role, roles, bio, avatar_key, joined_at FROM team_members WHERE is_visible=true ORDER BY CASE WHEN 'Owner'=ANY(roles) THEN 1 WHEN 'Admin'=ANY(roles) THEN 2 WHEN 'Manager'=ANY(roles) THEN 3 WHEN 'Editor'=ANY(roles) THEN 4 ELSE 5 END, display_name");
     const members = await Promise.all(result.rows.map(async m => ({...m, avatar_url: await teamAvatarUrl(m.avatar_key)})));
     res.json({members});
   } catch(error){next(error);}
 });
 app.get("/api/admin/team", requireUser, requireAdmin, async (_req,res,next) => {
   try {
-    const result = await pool.query("SELECT id, display_name, role, bio, email, avatar_key, joined_at, is_visible FROM team_members ORDER BY created_at DESC");
+    const result = await pool.query("SELECT id, display_name, role, roles, bio, email, avatar_key, joined_at, is_visible FROM team_members ORDER BY created_at DESC");
     const members = await Promise.all(result.rows.map(async m => ({...m, avatar_url: await teamAvatarUrl(m.avatar_key)})));
     res.json({members});
   } catch(error){next(error);}
@@ -564,12 +564,14 @@ app.post("/api/admin/team", requireUser, requireAdmin, (req,res,next) => {
   try{
    const id=String(req.body.id||"").trim();
    const name=String(req.body.display_name||"").trim().slice(0,100);
-   const role=String(req.body.role||"Student").trim();
+   const allowedRoles=["Owner","Admin","Manager","Editor","Dubber","Student","Sound Designer","Writer"];
+   const submittedRoles=Array.isArray(req.body.roles)?req.body.roles:(req.body.roles?[req.body.roles]:[]);
+   const selectedRoles=[...new Set(submittedRoles.map(x=>String(x).trim()).filter(x=>allowedRoles.includes(x)))];
+   const role=selectedRoles[0]||"Student";
    const bio=String(req.body.bio||"").trim().slice(0,500);
    const email=String(req.body.email||"").trim().toLowerCase().slice(0,254)||null;
    const visible=req.body.is_visible!=="false";
-   const roles=["Owner","Admin","Manager","Editor","Dubber","Student","Sound Designer","Writer"];
-   if(!name||!roles.includes(role)) return res.status(400).json({error:"Enter a name and choose a valid team role"});
+   if(!name||!selectedRoles.length||selectedRoles.length!==submittedRoles.length) return res.status(400).json({error:"Enter a name and choose at least one valid role"});
    if(file){
     if(!storageReady)return res.status(503).json({error:"Profile photo storage is not configured"});
     const ext=({"image/jpeg":"jpg","image/png":"png","image/webp":"webp"})[file.mimetype];
@@ -580,10 +582,10 @@ app.post("/api/admin/team", requireUser, requireAdmin, (req,res,next) => {
    if(id){
     const old=await pool.query("SELECT avatar_key FROM team_members WHERE id=$1",[id]);
     if(!old.rowCount)return res.status(404).json({error:"Team member not found"});
-    saved=await pool.query("UPDATE team_members SET display_name=$2,role=$3,bio=$4,email=$5,avatar_key=COALESCE($6,avatar_key),is_visible=$7,updated_at=now() WHERE id=$1 RETURNING id,display_name,role,bio,email,avatar_key,joined_at,is_visible",[id,name,role,bio,email,key,visible]);
+    saved=await pool.query("idnamerolebioemailkeyvisible",[id,name,role,selectedRoles,bio,email,key,visible]);
     if(key&&old.rows[0].avatar_key)await s3.send(new DeleteObjectCommand({Bucket:process.env.S3_BUCKET,Key:old.rows[0].avatar_key})).catch(()=>{});
    }else{
-    saved=await pool.query("INSERT INTO team_members(display_name,role,bio,email,avatar_key,is_visible) VALUES($1,$2,$3,$4,$5,$6) RETURNING id,display_name,role,bio,email,avatar_key,joined_at,is_visible",[name,role,bio,email,key,visible]);
+    saved=await pool.query("INSERT INTO team_members(display_name,role,roles,bio,email,avatar_key,is_visible) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING id,display_name,role,roles,bio,email,avatar_key,joined_at,is_visible",[name,role,selectedRoles,bio,email,key,visible]);
    }
    const m=saved.rows[0];res.status(201).json({ok:true,member:{...m,avatar_url:await teamAvatarUrl(m.avatar_key)}});
   }catch(error){if(key&&storageReady)await s3.send(new DeleteObjectCommand({Bucket:process.env.S3_BUCKET,Key:key})).catch(()=>{});next(error);}
@@ -689,6 +691,7 @@ async function initializeMediaLibrary(){
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   display_name VARCHAR(100) NOT NULL,
   role VARCHAR(40) NOT NULL DEFAULT 'Student',
+  roles TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
   bio VARCHAR(500) NOT NULL DEFAULT '',
   email VARCHAR(254),
   avatar_key TEXT,
@@ -707,6 +710,8 @@ async function initializeMediaLibrary(){
   sort_order INTEGER NOT NULL DEFAULT 0,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
  )`);
+ await pool.query(`ALTER TABLE team_members ADD COLUMN IF NOT EXISTS roles TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[]`);
+ await pool.query(`UPDATE team_members SET roles=ARRAY[role] WHERE cardinality(roles)=0`);
  await pool.query(`ALTER TABLE episode_credits ADD COLUMN IF NOT EXISTS character_avatar_key TEXT`);
  await pool.query(`INSERT INTO media_titles (title) SELECT DISTINCT title FROM media_episodes ON CONFLICT (title) DO NOTHING`);
  await pool.query(`INSERT INTO media_seasons (title, season_number) SELECT DISTINCT title, season_number FROM media_episodes ON CONFLICT (title, season_number) DO NOTHING`);
