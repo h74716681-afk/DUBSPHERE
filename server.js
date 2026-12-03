@@ -601,11 +601,31 @@ app.delete("/api/admin/team/:id", requireUser, requireAdmin, async(req,res,next)
 });
 app.get("/api/media/episodes/:id/credits", requireUser, async(req,res,next)=>{
  try{
-  const result=await pool.query("SELECT c.id,c.character_name,c.credit_role,c.sort_order,m.id AS member_id,m.display_name,m.role,m.avatar_key FROM episode_credits c LEFT JOIN team_members m ON m.id=c.member_id JOIN media_episodes e ON e.id::text=c.episode_id WHERE c.episode_id=$1 AND (e.is_published=true OR $2::boolean) ORDER BY c.sort_order,c.id",[req.params.id,isAdminEmail(req.user.email)]);
-  const credits=await Promise.all(result.rows.map(async c=>({...c,avatar_url:await teamAvatarUrl(c.avatar_key)})));
+  const result=await pool.query("SELECT c.id,c.character_name,c.character_avatar_key,c.credit_role,c.sort_order,m.id AS member_id,m.display_name,m.role,m.avatar_key FROM episode_credits c LEFT JOIN team_members m ON m.id=c.member_id JOIN media_episodes e ON e.id::text=c.episode_id WHERE c.episode_id=$1 AND (e.is_published=true OR $2::boolean) ORDER BY c.sort_order,c.id",[req.params.id,isAdminEmail(req.user.email)]);
+  const credits=await Promise.all(result.rows.map(async c=>({...c,avatar_url:await teamAvatarUrl(c.avatar_key),character_avatar_url:await teamAvatarUrl(c.character_avatar_key)})));
   res.json({credits});
  }catch(error){next(error);}
 });
+
+const characterPhotoUpload = multer({dest:"/tmp/dubsphere-uploads",limits:{fileSize:5*1024*1024},fileFilter:(_req,file,cb)=>cb(null,["image/jpeg","image/png","image/webp"].includes(file.mimetype))});
+app.post("/api/admin/media/episodes/:id/character-photo", requireUser, requireAdmin, (req,res,next)=>{
+ characterPhotoUpload.single("photo")(req,res,async uploadError=>{
+  if(uploadError)return res.status(uploadError.code==="LIMIT_FILE_SIZE"?413:400).json({error:uploadError.code==="LIMIT_FILE_SIZE"?"Character photo must be 5 MB or smaller":"Choose JPG, PNG, or WebP"});
+  const file=req.file;let key=null;
+  try{
+   if(!file)return res.status(400).json({error:"Select a character photo"});
+   if(!storageReady)return res.status(503).json({error:"Photo storage is not configured"});
+   const ep=await pool.query("SELECT id FROM media_episodes WHERE id=$1",[req.params.id]);
+   if(!ep.rowCount)return res.status(404).json({error:"Episode not found"});
+   const ext=({"image/jpeg":"jpg","image/png":"png","image/webp":"webp"})[file.mimetype];
+   key="characters/"+crypto.randomUUID()+"."+ext;
+   await s3.send(new PutObjectCommand({Bucket:process.env.S3_BUCKET,Key:key,Body:fs.createReadStream(file.path),ContentLength:file.size,ContentType:file.mimetype}));
+   res.status(201).json({key});
+  }catch(error){if(key)await s3.send(new DeleteObjectCommand({Bucket:process.env.S3_BUCKET,Key:key})).catch(()=>{});next(error);}
+  finally{if(file)fs.promises.unlink(file.path).catch(()=>{});}
+ });
+});
+
 app.put("/api/admin/media/episodes/:id/credits", requireUser, requireAdmin, async(req,res,next)=>{
  try{
   const episode=await pool.query("SELECT id FROM media_episodes WHERE id=$1",[req.params.id]);
@@ -617,11 +637,11 @@ app.put("/api/admin/media/episodes/:id/credits", requireUser, requireAdmin, asyn
    await client.query("BEGIN");
    await client.query("DELETE FROM episode_credits WHERE episode_id=$1",[req.params.id]);
    for(let i=0;i<credits.length;i++){
-    const item=credits[i]||{}, character=String(item.character_name||"").trim().slice(0,100), role=String(item.credit_role||"Voice");
+    const item=credits[i]||{}, character=String(item.character_name||"").trim().slice(0,100), role=String(item.credit_role||"Voice"), characterPhoto=String(item.character_avatar_key||"").slice(0,500)||null;
     const memberId=item.member_id||null;
     if(!character||!["Voice","Editor","Director","Sound Design","Script","Mixing","Other"].includes(role))throw new Error("Each credit needs a character/task name and valid role");
     if(memberId){const m=await client.query("SELECT id FROM team_members WHERE id=$1",[memberId]);if(!m.rowCount)throw new Error("Selected team member was not found");}
-    await client.query("INSERT INTO episode_credits(episode_id,character_name,member_id,credit_role,sort_order) VALUES($1,$2,$3,$4,$5)",[req.params.id,character,memberId,role,i]);
+    await client.query("INSERT INTO episode_credits(episode_id,character_name,character_avatar_key,member_id,credit_role,sort_order) VALUES($1,$2,$3,$4,$5,$6)",[req.params.id,character,characterPhoto,memberId,role,i]);
    }
    await client.query("COMMIT");
   }catch(error){await client.query("ROLLBACK");throw error;}finally{client.release();}
@@ -681,11 +701,13 @@ async function initializeMediaLibrary(){
   id BIGSERIAL PRIMARY KEY,
   episode_id TEXT NOT NULL,
   character_name VARCHAR(100) NOT NULL,
+  character_avatar_key TEXT,
   member_id UUID REFERENCES team_members(id) ON DELETE SET NULL,
   credit_role VARCHAR(30) NOT NULL DEFAULT 'Voice',
   sort_order INTEGER NOT NULL DEFAULT 0,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
  )`);
+ await pool.query(`ALTER TABLE episode_credits ADD COLUMN IF NOT EXISTS character_avatar_key TEXT`);
  await pool.query(`INSERT INTO media_titles (title) SELECT DISTINCT title FROM media_episodes ON CONFLICT (title) DO NOTHING`);
  await pool.query(`INSERT INTO media_seasons (title, season_number) SELECT DISTINCT title, season_number FROM media_episodes ON CONFLICT (title, season_number) DO NOTHING`);
 }
