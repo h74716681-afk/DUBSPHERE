@@ -630,6 +630,7 @@ app.delete("/api/admin/media/seasons", requireUser, requireAdmin, async (req, re
     const title=String(req.body.title||"").trim(), season=Number(req.body.season_number);
     const found=await pool.query("SELECT id,storage_key FROM media_episodes WHERE title=$1 AND season_number=$2",[title,season]);
     if(storageReady)for(const ep of found.rows)if(ep.storage_key)await deleteStorageObject(ep.storage_key);
+    await pool.query("DELETE FROM user_watch_progress WHERE episode_id IN (SELECT id::text FROM media_episodes WHERE title=$1 AND season_number=$2)",[title,season]);
     await pool.query("DELETE FROM media_episodes WHERE title=$1 AND season_number=$2",[title,season]);
     await pool.query("DELETE FROM media_seasons WHERE title=$1 AND season_number=$2",[title,season]);
     res.json({ok:true,deleted_episodes:found.rowCount});
@@ -664,6 +665,7 @@ app.patch("/api/admin/media/episodes/:id/settings", requireUser, requireAdmin, a
     if (storageReady && found.rows[0].storage_key) {
       await deleteStorageObject(found.rows[0].storage_key);
     }
+    await pool.query("DELETE FROM user_watch_progress WHERE episode_id=$1",[String(found.rows[0].id)]);
     await pool.query("DELETE FROM media_episodes WHERE id = $1", [req.params.id]);
     res.json({ ok: true });
   } catch (error) { next(error); }
@@ -680,6 +682,7 @@ app.delete("/api/admin/media/titles", requireUser, requireAdmin, async (req, res
       for (const episode of found.rows) if (episode.storage_key) await deleteStorageObject(episode.storage_key);
       if (anime.rows[0]?.poster_key) await deleteStorageObject(anime.rows[0].poster_key);
     }
+    await pool.query("DELETE FROM user_watch_progress WHERE episode_id IN (SELECT id::text FROM media_episodes WHERE title=$1)",[title]);
     await pool.query("DELETE FROM media_episodes WHERE title = $1", [title]);
     await pool.query("DELETE FROM media_titles WHERE title=$1", [title]);
     res.json({ ok: true, deleted_episodes: found.rowCount });
