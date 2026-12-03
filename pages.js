@@ -12,11 +12,9 @@ function shell(){
  $("#site-footer").innerHTML='<footer><a class="brand" href="/"><span class="brand-mark">D<span>✦</span></span><span>DUB<span>SPHERE</span></span></a><p>Made for fans. Spoken in Hindi.</p><div><a href="/explore">Explore</a><a href="/schedule">Schedule</a><a href="/account">Account</a><a href="/team">Our Team</a><a href="mailto:saibhavsar893@gmail.com">Support</a></div><small>© '+new Date().getFullYear()+' DUBSPHERE. Fan-made platform.</small></footer>';
 }
 function welcomeIntro(){
- if(sessionStorage.getItem("dubsphere_intro_seen"))return;
- sessionStorage.setItem("dubsphere_intro_seen","1");
- const intro=document.createElement("div");intro.className="welcome-intro";intro.innerHTML='<div class="welcome-core"><span>D<span>✦</span></span><strong>DUBSPHERE</strong><small>ANIME · IN OUR VOICE</small></div>';
+ const intro=document.createElement("div");intro.className="welcome-intro";intro.setAttribute("aria-label","Welcome to DUBSPHERE");intro.innerHTML='<div class="welcome-core"><span>D<span>✦</span></span><strong>DUBSPHERE</strong><small>ANIME · IN OUR VOICE</small></div>';
  document.body.appendChild(intro);requestAnimationFrame(()=>intro.classList.add("welcome-show"));
- setTimeout(()=>{intro.classList.add("welcome-hide");setTimeout(()=>intro.remove(),700);},1900);
+ setTimeout(()=>{intro.classList.add("welcome-hide");setTimeout(()=>intro.remove(),260);},1050);
 }
 function openLogin(){const m=$("#login-modal");m.hidden=false;m.classList.add("open");m.setAttribute("aria-hidden","false");}
 function closeLogin(){const m=$("#login-modal");m.classList.remove("open");m.hidden=true;m.setAttribute("aria-hidden","true");}
