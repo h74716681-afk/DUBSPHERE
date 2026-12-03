@@ -27,6 +27,7 @@ const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 const storageReady = Boolean(process.env.AWS_ACCESS_KEY_ID && process.env.AWS_SECRET_ACCESS_KEY && process.env.AWS_ENDPOINT_URL_S3 && process.env.S3_BUCKET);
 const s3 = storageReady ? new S3Client({ region: process.env.AWS_REGION || "ap-southeast-1", endpoint: process.env.AWS_ENDPOINT_URL_S3, forcePathStyle: true, credentials: { accessKeyId: process.env.AWS_ACCESS_KEY_ID, secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY } }) : null;
 const upload = multer({ dest: "/tmp/dubsphere-uploads", limits: { fileSize: 500 * 1024 * 1024 }, fileFilter: (_req, file, callback) => callback(null, ["video/mp4", "video/webm", "video/quicktime"].includes(file.mimetype)) });
+const posterUpload = multer({ dest: "/tmp/dubsphere-uploads", limits: { fileSize: 10 * 1024 * 1024 }, fileFilter: (_req, file, callback) => callback(null, ["image/jpeg", "image/png", "image/webp"].includes(file.mimetype)) });
 const PORT = Number(process.env.PORT || 3000);
 const COOKIE_NAME = "dubsphere_session";
 const SESSION_DAYS = 14;
@@ -371,20 +372,86 @@ app.get("/api/admin/status", requireUser, (req, res) => {
   res.json({ is_admin: admins.includes(req.user.email.toLowerCase()) });
 });
 
+async function posterUrl(key) {
+  if (!key || !storageReady) return null;
+  return getSignedUrl(s3, new GetObjectCommand({ Bucket: process.env.S3_BUCKET, Key: key }), { expiresIn: 3600 });
+}
 app.get("/api/media/catalogue", async (_req, res, next) => {
   try {
-    const result = await pool.query("SELECT DISTINCT title FROM media_episodes WHERE is_published = true ORDER BY title");
-    res.json({ titles: result.rows });
+    const result = await pool.query("SELECT title, genre, description, poster_key FROM media_titles WHERE is_published = true ORDER BY title");
+    const titles = await Promise.all(result.rows.map(async row => ({ title: row.title, genre: row.genre, description: row.description, poster_url: await posterUrl(row.poster_key) })));
+    res.json({ titles });
   } catch (error) { next(error); }
 });
-
 app.get("/api/admin/media/catalogue", requireUser, requireAdmin, async (_req, res, next) => {
   try {
-    const result = await pool.query("SELECT DISTINCT title FROM media_episodes ORDER BY title");
-    res.json({ titles: result.rows });
+    const result = await pool.query("SELECT title, genre, description, poster_key, is_published FROM media_titles ORDER BY title");
+    const titles = await Promise.all(result.rows.map(async row => ({ title: row.title, genre: row.genre, description: row.description, is_published: row.is_published, poster_url: await posterUrl(row.poster_key) })));
+    res.json({ titles });
   } catch (error) { next(error); }
 });
-
+app.post("/api/admin/media/titles", requireUser, requireAdmin, (req, res, next) => {
+  posterUpload.single("poster")(req, res, async uploadError => {
+    if (uploadError) return res.status(uploadError.code === "LIMIT_FILE_SIZE" ? 413 : 400).json({ error: uploadError.code === "LIMIT_FILE_SIZE" ? "Poster must be 10 MB or smaller" : "Choose JPG, PNG, or WebP poster" });
+    const file = req.file;
+    let newKey = null;
+    try {
+      const title = String(req.body.title || "").trim();
+      const genre = String(req.body.genre || "").trim().slice(0, 80);
+      const description = String(req.body.description || "").trim().slice(0, 700);
+      const published = req.body.is_published === "true";
+      if (!title || title.length > 160) return res.status(400).json({ error: "Enter an anime name (max 160 characters)" });
+      if (file) {
+        if (!storageReady) return res.status(503).json({ error: "Poster storage is not configured" });
+        const ext = ({ "image/jpeg":"jpg", "image/png":"png", "image/webp":"webp" })[file.mimetype];
+        if (!ext) return res.status(400).json({ error: "Unsupported poster format" });
+        newKey = "posters/" + crypto.randomUUID() + "." + ext;
+        await s3.send(new PutObjectCommand({ Bucket: process.env.S3_BUCKET, Key: newKey, Body: fs.createReadStream(file.path), ContentLength: file.size, ContentType: file.mimetype }));
+      }
+      const saved = await pool.query(
+        "INSERT INTO media_titles (title, genre, description, poster_key, is_published, created_by) VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT (title) DO UPDATE SET genre=EXCLUDED.genre, description=EXCLUDED.description, poster_key=COALESCE(EXCLUDED.poster_key, media_titles.poster_key), is_published=EXCLUDED.is_published RETURNING title, genre, description, poster_key, is_published",
+        [title, genre, description, newKey, published, req.user.id]
+      );
+      const row = saved.rows[0];
+      res.status(201).json({ ok: true, title: { title: row.title, genre: row.genre, description: row.description, is_published: row.is_published, poster_url: await posterUrl(row.poster_key) } });
+    } catch (error) {
+      if (newKey && storageReady) await s3.send(new DeleteObjectCommand({ Bucket: process.env.S3_BUCKET, Key: newKey })).catch(()=>{});
+      next(error);
+    } finally { if (file) fs.promises.unlink(file.path).catch(()=>{}); }
+  });
+});
+app.get("/api/media/seasons", requireUser, async (req, res, next) => {
+  try {
+    const title = String(req.query.title || "").trim();
+    const result = await pool.query("SELECT s.season_number, s.season_name FROM media_seasons s JOIN media_titles t ON t.title=s.title WHERE s.title=$1 AND t.is_published=true ORDER BY s.season_number", [title]);
+    res.json({ seasons: result.rows });
+  } catch (error) { next(error); }
+});
+app.get("/api/admin/media/seasons", requireUser, requireAdmin, async (req, res, next) => {
+  try {
+    const title = String(req.query.title || "").trim();
+    const result = await pool.query("SELECT season_number, season_name FROM media_seasons WHERE title=$1 ORDER BY season_number", [title]);
+    res.json({ seasons: result.rows });
+  } catch (error) { next(error); }
+});
+app.post("/api/admin/media/seasons", requireUser, requireAdmin, async (req, res, next) => {
+  try {
+    const title = String(req.body.title || "").trim(), season = Number(req.body.season_number), name = String(req.body.season_name || "").trim().slice(0,100);
+    if (!title || !Number.isInteger(season) || season<1 || season>99) return res.status(400).json({error:"Choose anime and a season number from 1 to 99"});
+    const saved = await pool.query("INSERT INTO media_seasons (title, season_number, season_name) VALUES ($1,$2,$3) ON CONFLICT (title,season_number) DO UPDATE SET season_name=EXCLUDED.season_name RETURNING season_number, season_name", [title,season,name]);
+    res.status(201).json({ok:true,season:saved.rows[0]});
+  } catch(error){next(error);}
+});
+app.delete("/api/admin/media/seasons", requireUser, requireAdmin, async (req, res, next) => {
+  try {
+    const title=String(req.body.title||"").trim(), season=Number(req.body.season_number);
+    const found=await pool.query("SELECT id,storage_key FROM media_episodes WHERE title=$1 AND season_number=$2",[title,season]);
+    if(storageReady)for(const ep of found.rows)if(ep.storage_key)await s3.send(new DeleteObjectCommand({Bucket:process.env.S3_BUCKET,Key:ep.storage_key}));
+    await pool.query("DELETE FROM media_episodes WHERE title=$1 AND season_number=$2",[title,season]);
+    await pool.query("DELETE FROM media_seasons WHERE title=$1 AND season_number=$2",[title,season]);
+    res.json({ok:true,deleted_episodes:found.rowCount});
+  }catch(error){next(error);}
+});
 app.get("/api/media/episodes", requireUser, async (req, res, next) => {
   if (!storageReady) return res.status(503).json({ error: "Video storage is not configured" });
   try {
@@ -420,13 +487,14 @@ app.delete("/api/admin/media/titles", requireUser, requireAdmin, async (req, res
     const title = String(req.body?.title || "").trim();
     if (!title || title.length > 160) return res.status(400).json({ error: "A valid anime title is required" });
     const found = await pool.query("SELECT id, storage_key FROM media_episodes WHERE title = $1", [title]);
-    if (!found.rowCount) return res.status(404).json({ error: "Anime not found" });
+    const anime = await pool.query("SELECT poster_key FROM media_titles WHERE title=$1", [title]);
+    if (!found.rowCount && !anime.rowCount) return res.status(404).json({ error: "Anime not found" });
     if (storageReady) {
-      for (const episode of found.rows) {
-        if (episode.storage_key) await s3.send(new DeleteObjectCommand({ Bucket: process.env.S3_BUCKET, Key: episode.storage_key }));
-      }
+      for (const episode of found.rows) if (episode.storage_key) await s3.send(new DeleteObjectCommand({ Bucket: process.env.S3_BUCKET, Key: episode.storage_key }));
+      if (anime.rows[0]?.poster_key) await s3.send(new DeleteObjectCommand({ Bucket: process.env.S3_BUCKET, Key: anime.rows[0].poster_key }));
     }
     await pool.query("DELETE FROM media_episodes WHERE title = $1", [title]);
+    await pool.query("DELETE FROM media_titles WHERE title=$1", [title]);
     res.json({ ok: true, deleted_episodes: found.rowCount });
   } catch (error) { next(error); }
 });
@@ -442,13 +510,15 @@ app.post("/api/admin/media/upload", requireUser, requireAdmin, (req, res, next) 
     try {
       if (!file) return res.status(400).json({ error: "Select a video file" });
       const title = String(req.body.title || "").trim();
-      const season = Number(req.body.season_number || 1);
+      const season = Number(req.body.season_number);
       const episode = Number(req.body.episode_number);
       const name = String(req.body.episode_name || "").trim().slice(0, 120);
       const published = req.body.is_published === "true";
       if (!title || title.length > 160 || !Number.isInteger(season) || season < 1 || season > 99 || !Number.isInteger(episode) || episode < 1 || episode > 999) {
-        return res.status(400).json({ error: "Enter a title, valid season, and episode number" });
+        return res.status(400).json({ error: "Choose an anime and season, then enter an episode number" });
       }
+      const exists = await pool.query("SELECT 1 FROM media_seasons WHERE title=$1 AND season_number=$2", [title, season]);
+      if (!exists.rowCount) return res.status(400).json({ error: "Create this season before uploading episodes" });
       const ext = ({ "video/mp4": "mp4", "video/webm": "webm", "video/quicktime": "mov" })[file.mimetype];
       if (!ext) return res.status(400).json({ error: "Unsupported video format" });
       const key = "episodes/" + crypto.randomUUID() + "." + ext;
@@ -476,5 +546,25 @@ app.use((error, _req, res, _next) => {
   res.status(500).json({ error: "Internal server error" });
 });
 
+async function initializeMediaLibrary(){
+ await pool.query(`CREATE TABLE IF NOT EXISTS media_titles (
+  title VARCHAR(160) PRIMARY KEY,
+  genre VARCHAR(80) NOT NULL DEFAULT '',
+  description VARCHAR(700) NOT NULL DEFAULT '',
+  poster_key TEXT,
+  is_published BOOLEAN NOT NULL DEFAULT TRUE,
+  created_by BIGINT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+ )`);
+ await pool.query(`CREATE TABLE IF NOT EXISTS media_seasons (
+  title VARCHAR(160) NOT NULL REFERENCES media_titles(title) ON DELETE CASCADE,
+  season_number INTEGER NOT NULL CHECK (season_number BETWEEN 1 AND 99),
+  season_name VARCHAR(100) NOT NULL DEFAULT '',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (title, season_number)
+ )`);
+ await pool.query(`INSERT INTO media_titles (title) SELECT DISTINCT title FROM media_episodes ON CONFLICT (title) DO NOTHING`);
+ await pool.query(`INSERT INTO media_seasons (title, season_number) SELECT DISTINCT title, season_number FROM media_episodes ON CONFLICT (title, season_number) DO NOTHING`);
+}
 if (missing.length) console.warn("DUBSPHERE backend missing environment:", missing.join(", "));
-app.listen(PORT, () => console.log(`DUBSPHERE API listening on port ${PORT}`));
+initializeMediaLibrary().then(() => app.listen(PORT, () => console.log(`DUBSPHERE API listening on port ${PORT}`))).catch(error => { console.error("Media library initialization failed:", error.message); process.exit(1); });
