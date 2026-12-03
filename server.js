@@ -398,7 +398,7 @@ app.post("/api/playback/stop", requireUser, async (req, res, next) => {
 app.get("/api/user/library", requireUser, async(req,res,next)=>{
  try{
   const [list,progress,stats]=await Promise.all([
-   pool.query("SELECT w.title,t.genre,t.poster_key,w.created_at FROM user_watchlist w LEFT JOIN media_titles t ON t.title=w.title WHERE w.user_id=$1 ORDER BY w.created_at DESC",[req.user.id]),
+   pool.query("SELECT w.title,t.genre,t.poster_key,w.created_at FROM user_watchlist w LEFT JOIN media_titles t ON t.title=w.title WHERE w.user_id=$1 AND t.is_published=true ORDER BY w.created_at DESC",[req.user.id]),
    pool.query("SELECT p.episode_id,p.current_seconds,p.duration_seconds,p.completed,p.updated_at,e.title,e.season_number,e.episode_number,e.episode_name FROM user_watch_progress p JOIN media_episodes e ON e.id::text=p.episode_id WHERE p.user_id=$1 ORDER BY p.updated_at DESC LIMIT 50",[req.user.id]),
    pool.query("SELECT COUNT(*) FILTER (WHERE completed) AS completed_episodes,COUNT(*) AS episodes_started,COALESCE(SUM(total_watch_seconds),0) AS total_watch_seconds FROM user_watch_progress WHERE user_id=$1",[req.user.id])]);
   const watchlist=await Promise.all(list.rows.map(async r=>({title:r.title,genre:r.genre,poster_url:await posterUrl(r.poster_key),saved_at:r.created_at})));
@@ -514,6 +514,8 @@ app.post("/api/admin/media/upload-intent", requireUser, requireAdmin, async (req
     const releaseAt=String(req.body?.release_at||"").trim()||null;
     const introStart=Math.max(0,Math.floor(Number(req.body?.intro_start_seconds)||0));
     const introEnd=Math.max(0,Math.floor(Number(req.body?.intro_end_seconds)||0));
+    if(releaseAt&&!/^\\d{4}-\\d{2}-\\d{2}$/.test(releaseAt))return res.status(400).json({error:"Release date must be a valid date"});
+    if(!Number.isSafeInteger(introStart)||!Number.isSafeInteger(introEnd)||introStart>3600||introEnd>3600)return res.status(400).json({error:"Intro timing must be between 0 and 3600 seconds"});
     if(introEnd>0&&introEnd<=introStart)return res.status(400).json({error:"Intro end must be after intro start"});
     const allowed={"video/mp4":"mp4","video/webm":"webm","video/quicktime":"mov"};
     if(!title||title.length>160||!Number.isInteger(season)||season<1||season>99||!Number.isInteger(episode)||episode<1||episode>999) return res.status(400).json({error:"Choose an anime and season, then enter a valid episode number"});
@@ -662,7 +664,7 @@ app.get("/api/media/episodes", requireUser, async (req, res, next) => {
 
 app.delete("/api/admin/media/episodes/:id", requireUser, requireAdmin, async (req, res, next) => {
 app.patch("/api/admin/media/episodes/:id/settings", requireUser, requireAdmin, async(req,res,next)=>{
- try{const releaseAt=String(req.body?.release_at||"").trim()||null,start=Math.max(0,Math.floor(Number(req.body?.intro_start_seconds)||0)),end=Math.max(0,Math.floor(Number(req.body?.intro_end_seconds)||0));if(end>0&&end<=start)return res.status(400).json({error:"Intro end must be after intro start"});const saved=await pool.query("UPDATE media_episodes SET release_at=$2,intro_start_seconds=$3,intro_end_seconds=$4 WHERE id::text=$1 RETURNING id,release_at,intro_start_seconds,intro_end_seconds",[req.params.id,releaseAt,start,end||null]);if(!saved.rowCount)return res.status(404).json({error:"Episode not found"});res.json({ok:true,episode:saved.rows[0]});}catch(error){next(error);}
+ try{const releaseAt=String(req.body?.release_at||"").trim()||null,start=Math.max(0,Math.floor(Number(req.body?.intro_start_seconds)||0)),end=Math.max(0,Math.floor(Number(req.body?.intro_end_seconds)||0));if(releaseAt&&!/^\\d{4}-\\d{2}-\\d{2}$/.test(releaseAt))return res.status(400).json({error:"Release date must be a valid date"});if(!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||start>3600||end>3600)return res.status(400).json({error:"Intro timing must be between 0 and 3600 seconds"});if(end>0&&end<=start)return res.status(400).json({error:"Intro end must be after intro start"});const saved=await pool.query("UPDATE media_episodes SET release_at=$2,intro_start_seconds=$3,intro_end_seconds=$4 WHERE id::text=$1 RETURNING id,release_at,intro_start_seconds,intro_end_seconds",[req.params.id,releaseAt,start,end||null]);if(!saved.rowCount)return res.status(404).json({error:"Episode not found"});res.json({ok:true,episode:saved.rows[0]});}catch(error){next(error);}
 });
 
   try {
