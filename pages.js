@@ -142,7 +142,7 @@ async function accountPage(){
   '<div class="account-grid"><section class="account-panel"><p class="eyebrow">YOUR ACCESS</p><h2>'+(ent.premium?"Premium active":"Free account")+'</h2><p>'+(ent.premium?"Access active until "+new Date(ent.expires_at).toLocaleDateString():"Trial remaining: "+fmt(ent.trial_seconds_remaining))+'</p><a class="primary-button" href="/">Membership details ↗</a></section><section class="account-panel"><p class="eyebrow">DISCOVER WHAT IS NEXT</p><h2>Release <em>calendar.</em></h2><p>See upcoming DUBSPHERE episodes and scheduled drops.</p><a class="secondary-button" href="/schedule">Open schedule ↗</a></section></div>'+
   '<section class="account-panel payment-panel"><p class="eyebrow">PAYMENT HISTORY</p><h2>Transactions</h2>'+paymentMarkup+'</section><button class="logout-button" id="account-logout">Sign out ↗</button>';
   saveHandler(root);
-  $("#account-logout").onclick=async()=>{try{await api("/api/auth/logout",{method:"POST"});}catch{}location.href="/";};
+  $("#account-logout").onclick=async()=>{try{await api("/api/auth/logout",{method:"POST"});}catch{}saved.clear();localStorage.removeItem("dubsphere_my_list");location.href="/";};
  }catch(e){root.innerHTML='<p class="empty-state">'+esc(e.message)+'</p>';}
 }
 
