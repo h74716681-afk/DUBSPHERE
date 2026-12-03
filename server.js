@@ -35,7 +35,13 @@ if (primaryStorageReady) {
   });
 }
 let extraStorageConfig = [];
-try { extraStorageConfig = JSON.parse(process.env.DUBSPHERE_STORAGE_POOLS || "[]"); } catch { console.error("DUBSPHERE_STORAGE_POOLS must be valid JSON"); }
+for (const envName of ["DUBSPHERE_STORAGE_POOLS","DUBSPHERE_STORAGE_POOL_03"]) {
+  try {
+    const parsed = JSON.parse(process.env[envName] || "[]");
+    if (Array.isArray(parsed)) extraStorageConfig.push(...parsed);
+    else if (parsed && typeof parsed === "object") extraStorageConfig.push(parsed);
+  } catch { console.error(envName+" must be valid JSON"); }
+}
 for (const item of extraStorageConfig) {
   if (!item?.id || !item?.endpoint || !item?.bucket || !item?.accessKeyId || !item?.secretAccessKey) continue;
   storagePools.push({
