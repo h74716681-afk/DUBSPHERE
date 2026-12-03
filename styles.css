@@ -98,3 +98,20 @@ body.modal-open{overflow:hidden}
 .episode-delete,.danger-button{background:#32151b;border:1px solid #8d3441;color:#ffdfe1;padding:11px 13px;font-size:9px;font-weight:700}
 .danger-button{margin-top:12px}
 .episode-delete:hover,.danger-button:hover{background:#54202a}
+
+/* Studio anime, season and episode manager */
+.studio-modal{max-height:88vh;overflow-y:auto}
+.studio-section{border-top:1px solid rgba(255,255,255,.12);padding-top:18px;margin-top:20px}
+.studio-section h3{font-size:12px;letter-spacing:.12em;text-transform:uppercase;margin:0 0 8px}
+.studio-section>p{font-size:12px;color:var(--muted);margin:0 0 14px}
+.studio-section form{display:grid;gap:11px}
+.studio-section label{display:grid;gap:7px;font-size:11px;color:var(--muted)}
+.studio-section input,.studio-section select,.studio-section textarea{width:100%;background:#110e12;color:#fff;border:1px solid rgba(255,255,255,.16);border-radius:8px;padding:12px;font:inherit}
+.studio-section input[type=file]{font-size:10px}
+.poster-preview{width:104px;height:140px;object-fit:cover;border-radius:8px;border:1px solid rgba(255,255,255,.18)}
+.secondary-button{background:#26151b;color:#fff;border:1px solid #87404c;padding:13px;border-radius:8px;font-size:11px;font-weight:700}
+.poster-card.has-poster,.detail-art.has-poster{background-size:cover;background-position:center;background-repeat:no-repeat}
+.poster-card.has-poster .poster-status{background:rgba(10,8,12,.75)}
+.season-block{padding:10px 0;border-bottom:1px solid rgba(255,255,255,.08)}
+.season-header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.season-empty{font-size:12px;color:var(--muted);padding:6px 0}
