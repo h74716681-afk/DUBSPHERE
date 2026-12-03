@@ -290,3 +290,13 @@ body.modal-open{overflow:hidden}
 .character-photo-pick{display:flex;align-items:center;gap:7px;color:#e9b1b8;font-size:10px}
 .character-photo-pick input{font-size:9px;max-width:100%;color:#aaa}
 @media(max-width:560px){.credit-voice-person{padding:10px;gap:9px}.character-credit-avatar{width:48px!important;height:48px!important;flex-basis:48px!important}}
+
+
+.member-role-picker{min-width:0;margin:0;padding:12px;border:1px solid #40333d;border-radius:9px;background:#100e12}
+.member-role-picker legend{padding:0 5px;color:#f2dce0;font-size:12px;font-weight:700}
+.member-role-picker legend small{display:block;color:#a99da5;font-size:10px;font-weight:400;margin-top:3px}
+.member-role-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
+.member-role-option{display:flex;align-items:center;gap:8px;padding:9px 10px;border:1px solid #392d36;border-radius:7px;background:#191319;color:#ddd;font-size:11px;cursor:pointer}
+.member-role-option:has(input:checked){border-color:#b94b5b;background:#351a23;color:#fff}
+.member-role-option input{accent-color:#e65366;width:15px;height:15px;margin:0}
+@media(max-width:560px){.member-role-options{grid-template-columns:repeat(2,minmax(0,1fr))}.member-role-option{padding:9px 7px;font-size:10px}}
