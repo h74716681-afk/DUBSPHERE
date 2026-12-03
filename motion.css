@@ -136,3 +136,73 @@ body[data-page="home"] .page-membership .sentence-copy>span:nth-child(1){animati
 body[data-page="home"] .page-membership .sentence-copy>span:nth-child(2){animation-delay:1.55s}
 @keyframes ds-home-sentence-in{from{opacity:0;transform:translate3d(0,22px,0);filter:blur(5px)}to{opacity:1;transform:translate3d(0,0,0);filter:blur(0)}}
 @media(prefers-reduced-motion:reduce){body[data-page="home"] .cinema-backdrop,body[data-page="home"] .cinema-hero:before,body[data-page="home"] .cinema-hero:after,body[data-page="home"] .sentence-stack>span{animation:none!important;opacity:1!important;transform:none!important;filter:none!important}}
+
+
+/* DUBSPHERE 9.5 motion pass — coordinated motion across every page */
+:root{--ds-ease:cubic-bezier(.19,1,.22,1);--ds-ease-soft:cubic-bezier(.22,.68,0,1);--ds-duration:820ms}
+body{isolation:isolate}
+body:before{inset:-28%;background:radial-gradient(ellipse at 12% 18%,#ef343c1c,transparent 34%),radial-gradient(ellipse at 84% 28%,#7d29421b,transparent 31%),radial-gradient(ellipse at 56% 88%,#33214a18,transparent 36%);animation:ds-global-aurora 26s ease-in-out infinite alternate}
+body:after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.32;background:linear-gradient(115deg,transparent 0%,#ffffff03 43%,#ef343c0b 50%,transparent 57%);background-size:220% 100%;animation:ds-global-sheen 28s linear infinite}
+@keyframes ds-global-aurora{0%{transform:translate3d(-2%,1%,0) scale(.98) rotate(-2deg)}100%{transform:translate3d(2%,-2%,0) scale(1.05) rotate(2deg)}}
+@keyframes ds-global-sheen{0%{background-position:120% 0}100%{background-position:-120% 0}}
+/* Every page gets a quiet, staged entrance. */
+.topbar{animation:ds-header-enter .8s var(--ds-ease) both}
+.brand{animation:ds-brand-enter .85s var(--ds-ease) .08s both}
+.desktop-nav a{animation:ds-nav-enter .65s var(--ds-ease) both}
+.desktop-nav a:nth-child(1){animation-delay:.12s}.desktop-nav a:nth-child(2){animation-delay:.2s}.desktop-nav a:nth-child(3){animation-delay:.28s}.desktop-nav a:nth-child(4){animation-delay:.36s}
+.top-actions>*{animation:ds-nav-enter .65s var(--ds-ease) .3s both}
+@keyframes ds-header-enter{from{opacity:0;transform:translateY(-18px);backdrop-filter:blur(0)}to{opacity:1;transform:translateY(0);backdrop-filter:blur(16px)}}
+@keyframes ds-brand-enter{from{opacity:0;transform:translateX(-18px) scale(.96)}to{opacity:1;transform:translateX(0) scale(1)}}
+@keyframes ds-nav-enter{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:translateY(0)}}
+/* Scroll reveals: sections and cards enter once, not on every scroll. */
+.reveal-ready [data-reveal]{will-change:opacity,transform,filter;transition:opacity .85s var(--ds-ease),transform .85s var(--ds-ease),filter .85s var(--ds-ease);transition-delay:var(--reveal-delay,0ms)}
+.reveal-ready [data-reveal]:not(.is-visible){opacity:0;transform:translate3d(0,34px,0) scale(.99);filter:blur(5px)}
+.reveal-ready [data-reveal].is-visible{opacity:1;transform:translate3d(0,0,0) scale(1);filter:blur(0)}
+.reveal-ready main>section[data-reveal]:not(.is-visible){transform:translate3d(0,44px,0) scale(.99)}
+.reveal-ready .anime-card[data-reveal]:not(.is-visible),.reveal-ready .team-card[data-reveal]:not(.is-visible),.reveal-ready .episode-card[data-reveal]:not(.is-visible),.reveal-ready .schedule-card[data-reveal]:not(.is-visible),.reveal-ready .review-card[data-reveal]:not(.is-visible){transform:translate3d(0,26px,0) scale(.975)}
+/* Editorial pages use alternating sides for their major panels. */
+body[data-page="explore"] .explore-mast-copy,
+body[data-page="team"] .team-heading>*:nth-child(odd),
+body[data-page="account"] .inner-page-heading>*:nth-child(odd),
+body[data-page="studio"] .inner-page-heading>*:nth-child(odd){animation:ds-side-left .9s var(--ds-ease) both}
+body[data-page="explore"] .explore-counter,
+body[data-page="team"] .team-heading>*:nth-child(even),
+body[data-page="account"] .inner-page-heading>*:nth-child(even),
+body[data-page="studio"] .inner-page-heading>*:nth-child(even){animation:ds-side-right .9s var(--ds-ease) .16s both}
+@keyframes ds-side-left{from{opacity:0;transform:translateX(-38px);filter:blur(4px)}to{opacity:1;transform:translateX(0);filter:blur(0)}}
+@keyframes ds-side-right{from{opacity:0;transform:translateX(38px);filter:blur(4px)}to{opacity:1;transform:translateX(0);filter:blur(0)}}
+/* Cards, posters and avatars have restrained depth and image motion. */
+.anime-card,.poster-card,.team-card,.episode-card,.schedule-card,.review-card,.account-panel,.studio-panel,.detail-panel,.price-card{transform-style:preserve-3d;backface-visibility:hidden}
+.anime-card:hover,.poster-card:hover,.team-card:hover,.episode-card:hover,.schedule-card:hover,.review-card:hover{border-color:#ef343c66;box-shadow:0 20px 48px #0009}
+.team-avatar img,.team-photo img,.poster img,.poster-card img{will-change:transform}
+button,.primary-button,.login-button,.subtle-button,.filter,.icon-button{transition:transform .28s var(--ds-ease),box-shadow .3s,border-color .3s,background-color .3s,color .3s}
+button:active,.primary-button:active,.login-button:active{transform:scale(.965)}
+input,textarea,select{transition:border-color .25s,box-shadow .25s,background .25s}
+input:focus,textarea:focus,select:focus{box-shadow:0 0 0 3px #ef343c1b,0 8px 24px #0004}
+.back-link{transition:transform .25s var(--ds-ease),color .25s}.back-link:hover{transform:translateX(-5px)}
+/* Player and modal surfaces: no movement while video is playing. */
+.video-frame{animation:ds-frame-enter .9s var(--ds-ease) .12s both}
+@keyframes ds-frame-enter{from{opacity:0;transform:translateY(18px) scale(.992);filter:blur(4px)}to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
+.modal-backdrop.visible,.modal-backdrop.open{animation:ds-backdrop-in .28s ease both}
+@keyframes ds-backdrop-in{from{opacity:0}to{opacity:1}}
+.toast{animation:ds-toast-enter .35s var(--ds-ease) both}
+@keyframes ds-toast-enter{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+/* Fine progress indicator, inserted by motion.js. */
+.ds-scroll-track{position:fixed;top:0;left:0;width:100%;height:2px;z-index:1002;pointer-events:none;background:transparent}
+.ds-scroll-progress{height:100%;width:0;background:linear-gradient(90deg,#8c2029,#ef343c,#ff9a9f);box-shadow:0 0 12px #ef343c88;transform-origin:left center}
+.ds-scroll-track.is-scrolling .ds-scroll-progress{transition:width .08s linear}
+/* Home background has several independently moving depth layers. */
+body[data-page="home"] .cinema-backdrop{animation:ds-home-backdrop-drift 30s ease-in-out infinite alternate!important}
+body[data-page="home"] .cinema-hero:before{animation:ds-home-atmosphere 18s ease-in-out infinite alternate}
+body[data-page="home"] .cinema-hero:after{animation:ds-home-light-sweep 16s ease-in-out 2s infinite}
+body[data-page="home"] .sentence-stack>span{animation-play-state:paused}
+body[data-page="home"] .home-discover.is-visible .sentence-stack>span,
+body[data-page="home"] .page-membership.is-visible .sentence-stack>span{animation-play-state:running}
+body[data-page="home"] .home-discover.is-visible .sentence-copy>span:nth-child(1){animation-delay:1.12s}
+body[data-page="home"] .home-discover.is-visible .sentence-copy>span:nth-child(2){animation-delay:1.52s}
+body[data-page="home"] .home-discover.is-visible .sentence-copy>span:nth-child(3){animation-delay:1.92s}
+body[data-page="home"] .page-membership.is-visible .sentence-copy>span:nth-child(1){animation-delay:1.18s}
+body[data-page="home"] .page-membership.is-visible .sentence-copy>span:nth-child(2){animation-delay:1.58s}
+@media(hover:hover) and (pointer:fine){.anime-card:hover,.poster-card:hover,.team-card:hover,.episode-card:hover,.schedule-card:hover,.review-card:hover{transform:translateY(-7px) scale(1.012)}}
+@media(max-width:700px){body:before{inset:-18%;animation-duration:34s}.ds-scroll-track{height:2px}.topbar{animation-duration:.55s}.desktop-nav a{animation:none}.reveal-ready [data-reveal]:not(.is-visible){transform:translate3d(0,22px,0) scale(.995);filter:blur(3px)}.video-frame{animation-duration:.65s}}
+@media(prefers-reduced-motion:reduce){body:before,body:after,.topbar,.brand,.desktop-nav a,.top-actions>*,.video-frame{animation:none!important}.reveal-ready [data-reveal],.reveal-ready [data-reveal]:not(.is-visible),.reveal-ready [data-reveal].is-visible{opacity:1!important;transform:none!important;filter:none!important;transition:none!important}.ds-scroll-track{display:none!important}}
