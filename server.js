@@ -3,7 +3,7 @@ const crypto = require("node:crypto");
 const path = require("node:path");
 const fs = require("node:fs");
 const multer = require("multer");
-const { S3Client, PutObjectCommand, GetObjectCommand, DeleteObjectCommand } = require("@aws-sdk/client-s3");
+const { S3Client, PutObjectCommand, GetObjectCommand, DeleteObjectCommand, ListObjectsV2Command } = require("@aws-sdk/client-s3");
 const { getSignedUrl } = require("@aws-sdk/s3-request-presigner");
 const express = require("express");
 const helmet = require("helmet");
@@ -24,8 +24,68 @@ const pool = new Pool({
   connectionTimeoutMillis: 10000
 });
 const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
-const storageReady = Boolean(process.env.AWS_ACCESS_KEY_ID && process.env.AWS_SECRET_ACCESS_KEY && process.env.AWS_ENDPOINT_URL_S3 && process.env.S3_BUCKET);
-const s3 = storageReady ? new S3Client({ region: process.env.AWS_REGION || "ap-southeast-1", endpoint: process.env.AWS_ENDPOINT_URL_S3, forcePathStyle: true, credentials: { accessKeyId: process.env.AWS_ACCESS_KEY_ID, secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY } }) : null;
+const STORAGE_LIMIT_BYTES = 5 * 1024 * 1024 * 1024;
+const primaryStorageReady = Boolean(process.env.AWS_ACCESS_KEY_ID && process.env.AWS_SECRET_ACCESS_KEY && process.env.AWS_ENDPOINT_URL_S3 && process.env.S3_BUCKET);
+const storagePools = [];
+if (primaryStorageReady) {
+  storagePools.push({
+    id: "neon-01", name: "Neon Storage 01", endpoint: process.env.AWS_ENDPOINT_URL_S3,
+    region: process.env.AWS_REGION || "ap-southeast-1", bucket: process.env.S3_BUCKET,
+    client: new S3Client({ region: process.env.AWS_REGION || "ap-southeast-1", endpoint: process.env.AWS_ENDPOINT_URL_S3, forcePathStyle: true, credentials: { accessKeyId: process.env.AWS_ACCESS_KEY_ID, secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY } })
+  });
+}
+let extraStorageConfig = [];
+try { extraStorageConfig = JSON.parse(process.env.DUBSPHERE_STORAGE_POOLS || "[]"); } catch { console.error("DUBSPHERE_STORAGE_POOLS must be valid JSON"); }
+for (const item of extraStorageConfig) {
+  if (!item?.id || !item?.endpoint || !item?.bucket || !item?.accessKeyId || !item?.secretAccessKey) continue;
+  storagePools.push({
+    id: String(item.id), name: String(item.name || item.id), endpoint: item.endpoint,
+    region: item.region || "ap-southeast-1", bucket: item.bucket,
+    client: new S3Client({ region: item.region || "ap-southeast-1", endpoint: item.endpoint, forcePathStyle: true, credentials: { accessKeyId: item.accessKeyId, secretAccessKey: item.secretAccessKey } })
+  });
+}
+const storageReady = storagePools.length > 0;
+function resolveStorageKey(value) {
+  const raw = String(value || ""), split = raw.indexOf("::");
+  const id = split >= 0 ? raw.slice(0, split) : "neon-01";
+  const target = storagePools.find(item => item.id === id) || storagePools[0];
+  return { pool: target, key: split >= 0 ? raw.slice(split + 2) : raw };
+}
+async function storageUsage(target) {
+  let usedBytes = 0, objects = 0, token;
+  do {
+    const page = await target.client.send(new ListObjectsV2Command({ Bucket: target.bucket, ContinuationToken: token }));
+    for (const item of page.Contents || []) { usedBytes += Number(item.Size || 0); objects++; }
+    token = page.IsTruncated ? page.NextContinuationToken : undefined;
+  } while (token);
+  return { usedBytes, objects };
+}
+async function putStorageObject(input) {
+  const usages = await Promise.all(storagePools.map(async target => ({ target, ...(await storageUsage(target)) })));
+  const size = Number(input.ContentLength || 0);
+  const selected = usages.filter(item => item.usedBytes + size <= STORAGE_LIMIT_BYTES).sort((a,b) => a.usedBytes - b.usedBytes)[0];
+  if (!selected) { const error = new Error("All connected Neon storage locations are full. Add another storage project or remove old files."); error.status = 507; throw error; }
+  await selected.target.client.send(new PutObjectCommand({ ...input, Bucket: selected.target.bucket }));
+  return selected.target.id + "::" + input.Key;
+}
+async function deleteStorageObject(value) {
+  if (!value) return;
+  const { pool: target, key } = resolveStorageKey(value);
+  if (target && key) await target.client.send(new DeleteObjectCommand({ Bucket: target.bucket, Key: key }));
+}
+async function signedStorageUrl(value, expiresIn = 3600) {
+  const { pool: target, key } = resolveStorageKey(value);
+  if (!target || !key) return null;
+  return getSignedUrl(target.client, new GetObjectCommand({ Bucket: target.bucket, Key: key }), { expiresIn });
+}
+async function storageOverview() {
+  const pools = await Promise.all(storagePools.map(async target => {
+    const usage = await storageUsage(target);
+    return { id: target.id, name: target.name, used_bytes: usage.usedBytes, object_count: usage.objects, capacity_bytes: STORAGE_LIMIT_BYTES, free_bytes: Math.max(0, STORAGE_LIMIT_BYTES - usage.usedBytes), used_percent: Math.min(100, usage.usedBytes / STORAGE_LIMIT_BYTES * 100) };
+  }));
+  const used = pools.reduce((sum,item)=>sum+item.used_bytes,0), capacity = pools.length * STORAGE_LIMIT_BYTES;
+  return { pools, used_bytes: used, capacity_bytes: capacity, free_bytes: Math.max(0,capacity-used), used_percent: capacity ? used/capacity*100 : 0 };
+}
 const upload = multer({ dest: "/tmp/dubsphere-uploads", limits: { fileSize: 500 * 1024 * 1024 }, fileFilter: (_req, file, callback) => callback(null, ["video/mp4", "video/webm", "video/quicktime"].includes(file.mimetype)) });
 const posterUpload = multer({ dest: "/tmp/dubsphere-uploads", limits: { fileSize: 10 * 1024 * 1024 }, fileFilter: (_req, file, callback) => callback(null, ["image/jpeg", "image/png", "image/webp"].includes(file.mimetype)) });
 const PORT = Number(process.env.PORT || 3000);
@@ -372,9 +432,13 @@ app.get("/api/admin/status", requireUser, (req, res) => {
   res.json({ is_admin: admins.includes(req.user.email.toLowerCase()) });
 });
 
+app.get("/api/admin/storage", requireUser, requireAdmin, async (_req,res,next) => {
+  try { res.json(await storageOverview()); } catch(error) { next(error); }
+});
+
 async function posterUrl(key) {
   if (!key || !storageReady) return null;
-  return getSignedUrl(s3, new GetObjectCommand({ Bucket: process.env.S3_BUCKET, Key: key }), { expiresIn: 3600 });
+  return signedStorageUrl(key, 3600);
 }
 app.get("/api/media/catalogue", async (_req, res, next) => {
   try {
@@ -406,7 +470,7 @@ app.post("/api/admin/media/titles", requireUser, requireAdmin, (req, res, next) 
         const ext = ({ "image/jpeg":"jpg", "image/png":"png", "image/webp":"webp" })[file.mimetype];
         if (!ext) return res.status(400).json({ error: "Unsupported poster format" });
         newKey = "posters/" + crypto.randomUUID() + "." + ext;
-        await s3.send(new PutObjectCommand({ Bucket: process.env.S3_BUCKET, Key: newKey, Body: fs.createReadStream(file.path), ContentLength: file.size, ContentType: file.mimetype }));
+        newKey = await putStorageObject({ Key: newKey, Body: fs.createReadStream(file.path), ContentLength: file.size, ContentType: file.mimetype });
       }
       const previous = await pool.query("SELECT poster_key FROM media_titles WHERE title=$1", [title]);
       const saved = await pool.query(
@@ -414,12 +478,12 @@ app.post("/api/admin/media/titles", requireUser, requireAdmin, (req, res, next) 
         [title, genre, description, newKey, published, String(req.user.id)]
       );
       if (newKey && previous.rows[0]?.poster_key && previous.rows[0].poster_key !== newKey) {
-        await s3.send(new DeleteObjectCommand({ Bucket: process.env.S3_BUCKET, Key: previous.rows[0].poster_key })).catch(()=>{});
+        await deleteStorageObject(previous.rows[0].poster_key).catch(()=>{});
       }
       const row = saved.rows[0];
       res.status(201).json({ ok: true, title: { title: row.title, genre: row.genre, description: row.description, is_published: row.is_published, poster_url: await posterUrl(row.poster_key) } });
     } catch (error) {
-      if (newKey && storageReady) await s3.send(new DeleteObjectCommand({ Bucket: process.env.S3_BUCKET, Key: newKey })).catch(()=>{});
+      if (newKey && storageReady) await deleteStorageObject(newKey).catch(()=>{});
       next(error);
     } finally { if (file) fs.promises.unlink(file.path).catch(()=>{}); }
   });
@@ -450,7 +514,7 @@ app.delete("/api/admin/media/seasons", requireUser, requireAdmin, async (req, re
   try {
     const title=String(req.body.title||"").trim(), season=Number(req.body.season_number);
     const found=await pool.query("SELECT id,storage_key FROM media_episodes WHERE title=$1 AND season_number=$2",[title,season]);
-    if(storageReady)for(const ep of found.rows)if(ep.storage_key)await s3.send(new DeleteObjectCommand({Bucket:process.env.S3_BUCKET,Key:ep.storage_key}));
+    if(storageReady)for(const ep of found.rows)if(ep.storage_key)await deleteStorageObject(ep.storage_key);
     await pool.query("DELETE FROM media_episodes WHERE title=$1 AND season_number=$2",[title,season]);
     await pool.query("DELETE FROM media_seasons WHERE title=$1 AND season_number=$2",[title,season]);
     res.json({ok:true,deleted_episodes:found.rowCount});
@@ -468,7 +532,7 @@ app.get("/api/media/episodes", requireUser, async (req, res, next) => {
     const episodes = await Promise.all(result.rows.map(async (episode) => ({
       id: episode.id, title: episode.title, season_number: episode.season_number,
       episode_number: episode.episode_number, episode_name: episode.episode_name, is_published: episode.is_published,
-      video_url: await getSignedUrl(s3, new GetObjectCommand({ Bucket: process.env.S3_BUCKET, Key: episode.storage_key }), { expiresIn: 3600 })
+      video_url: await signedStorageUrl(episode.storage_key, 3600)
     })));
     res.json({ episodes });
   } catch (error) { next(error); }
@@ -479,7 +543,7 @@ app.delete("/api/admin/media/episodes/:id", requireUser, requireAdmin, async (re
     const found = await pool.query("SELECT id, storage_key FROM media_episodes WHERE id = $1", [req.params.id]);
     if (!found.rowCount) return res.status(404).json({ error: "Episode not found" });
     if (storageReady && found.rows[0].storage_key) {
-      await s3.send(new DeleteObjectCommand({ Bucket: process.env.S3_BUCKET, Key: found.rows[0].storage_key }));
+      await deleteStorageObject(found.rows[0].storage_key);
     }
     await pool.query("DELETE FROM media_episodes WHERE id = $1", [req.params.id]);
     res.json({ ok: true });
@@ -494,8 +558,8 @@ app.delete("/api/admin/media/titles", requireUser, requireAdmin, async (req, res
     const anime = await pool.query("SELECT poster_key FROM media_titles WHERE title=$1", [title]);
     if (!found.rowCount && !anime.rowCount) return res.status(404).json({ error: "Anime not found" });
     if (storageReady) {
-      for (const episode of found.rows) if (episode.storage_key) await s3.send(new DeleteObjectCommand({ Bucket: process.env.S3_BUCKET, Key: episode.storage_key }));
-      if (anime.rows[0]?.poster_key) await s3.send(new DeleteObjectCommand({ Bucket: process.env.S3_BUCKET, Key: anime.rows[0].poster_key }));
+      for (const episode of found.rows) if (episode.storage_key) await deleteStorageObject(episode.storage_key);
+      if (anime.rows[0]?.poster_key) await deleteStorageObject(anime.rows[0].poster_key);
     }
     await pool.query("DELETE FROM media_episodes WHERE title = $1", [title]);
     await pool.query("DELETE FROM media_titles WHERE title=$1", [title]);
@@ -526,7 +590,7 @@ app.post("/api/admin/media/upload", requireUser, requireAdmin, (req, res, next) 
       const ext = ({ "video/mp4": "mp4", "video/webm": "webm", "video/quicktime": "mov" })[file.mimetype];
       if (!ext) return res.status(400).json({ error: "Unsupported video format" });
       const key = "episodes/" + crypto.randomUUID() + "." + ext;
-      await s3.send(new PutObjectCommand({ Bucket: process.env.S3_BUCKET, Key: key, Body: fs.createReadStream(file.path), ContentLength: file.size, ContentType: file.mimetype }));
+      key = await putStorageObject({ Key: key, Body: fs.createReadStream(file.path), ContentLength: file.size, ContentType: file.mimetype });
       const saved = await pool.query(
         "INSERT INTO media_episodes (title, season_number, episode_number, episode_name, storage_key, content_type, size_bytes, is_published, created_by) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id,title,season_number,episode_number,episode_name,is_published",
         [title, season, episode, name, key, file.mimetype, file.size, published, req.user.id]
@@ -576,19 +640,19 @@ app.post("/api/admin/team", requireUser, requireAdmin, (req,res,next) => {
     if(!storageReady)return res.status(503).json({error:"Profile photo storage is not configured"});
     const ext=({"image/jpeg":"jpg","image/png":"png","image/webp":"webp"})[file.mimetype];
     key="team/"+crypto.randomUUID()+"."+ext;
-    await s3.send(new PutObjectCommand({Bucket:process.env.S3_BUCKET,Key:key,Body:fs.createReadStream(file.path),ContentLength:file.size,ContentType:file.mimetype}));
+    key=await putStorageObject({Key:key,Body:fs.createReadStream(file.path),ContentLength:file.size,ContentType:file.mimetype});
    }
    let saved;
    if(id){
     const old=await pool.query("SELECT avatar_key FROM team_members WHERE id=$1",[id]);
     if(!old.rowCount)return res.status(404).json({error:"Team member not found"});
     saved=await pool.query("UPDATE team_members SET display_name=$2,role=$3,roles=$4,bio=$5,email=$6,avatar_key=COALESCE($7,avatar_key),is_visible=$8,updated_at=now() WHERE id=$1 RETURNING id,display_name,role,roles,bio,email,avatar_key,joined_at,is_visible",[id,name,role,selectedRoles,bio,email,key,visible]);
-    if(key&&old.rows[0].avatar_key)await s3.send(new DeleteObjectCommand({Bucket:process.env.S3_BUCKET,Key:old.rows[0].avatar_key})).catch(()=>{});
+    if(key&&old.rows[0].avatar_key)await deleteStorageObject(old.rows[0].avatar_key).catch(()=>{});
    }else{
     saved=await pool.query("INSERT INTO team_members(display_name,role,roles,bio,email,avatar_key,is_visible) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING id,display_name,role,roles,bio,email,avatar_key,joined_at,is_visible",[name,role,selectedRoles,bio,email,key,visible]);
    }
    const m=saved.rows[0];res.status(201).json({ok:true,member:{...m,avatar_url:await teamAvatarUrl(m.avatar_key)}});
-  }catch(error){if(key&&storageReady)await s3.send(new DeleteObjectCommand({Bucket:process.env.S3_BUCKET,Key:key})).catch(()=>{});next(error);}
+  }catch(error){if(key&&storageReady)await deleteStorageObject(key).catch(()=>{});next(error);}
   finally{if(file)fs.promises.unlink(file.path).catch(()=>{});}
  });
 });
@@ -597,7 +661,7 @@ app.delete("/api/admin/team/:id", requireUser, requireAdmin, async(req,res,next)
   const found=await pool.query("SELECT avatar_key FROM team_members WHERE id=$1",[req.params.id]);
   if(!found.rowCount)return res.status(404).json({error:"Team member not found"});
   await pool.query("DELETE FROM team_members WHERE id=$1",[req.params.id]);
-  if(storageReady&&found.rows[0].avatar_key)await s3.send(new DeleteObjectCommand({Bucket:process.env.S3_BUCKET,Key:found.rows[0].avatar_key})).catch(()=>{});
+  if(storageReady&&found.rows[0].avatar_key)await deleteStorageObject(found.rows[0].avatar_key).catch(()=>{});
   res.json({ok:true});
  }catch(error){next(error);}
 });
@@ -623,7 +687,7 @@ app.post("/api/admin/media/episodes/:id/character-photo", requireUser, requireAd
    key="characters/"+crypto.randomUUID()+"."+ext;
    await s3.send(new PutObjectCommand({Bucket:process.env.S3_BUCKET,Key:key,Body:fs.createReadStream(file.path),ContentLength:file.size,ContentType:file.mimetype}));
    res.status(201).json({key});
-  }catch(error){if(key)await s3.send(new DeleteObjectCommand({Bucket:process.env.S3_BUCKET,Key:key})).catch(()=>{});next(error);}
+  }catch(error){if(key)await deleteStorageObject(key).catch(()=>{});next(error);}
   finally{if(file)fs.promises.unlink(file.path).catch(()=>{});}
  });
 });
