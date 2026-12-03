@@ -479,7 +479,7 @@ app.get("/api/admin/members", requireUser, requireAdmin, async (req, res, next) 
        LEFT JOIN subscriptions s ON s.user_id = u.id
        WHERE ($1 = '' OR u.email ILIKE $2 OR u.display_name ILIKE $2)
        ORDER BY CASE WHEN s.status = 'active' AND s.expires_at > now() THEN 0 ELSE 1 END,
-                u.created_at DESC
+                u.display_name ASC
        LIMIT 100`,
       [query, pattern]
     );
