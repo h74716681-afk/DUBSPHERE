@@ -544,7 +544,7 @@ app.post("/api/admin/media/upload", requireUser, requireAdmin, (req, res, next) 
 async function teamAvatarUrl(key) { return posterUrl(key); }
 app.get("/api/team", async (_req,res,next) => {
   try {
-    const result = await pool.query("SELECT id, display_name, role, bio, email, avatar_key, joined_at FROM team_members WHERE is_visible=true ORDER BY CASE role WHEN 'Owner' THEN 1 WHEN 'Admin' THEN 2 WHEN 'Manager' THEN 3 WHEN 'Editor' THEN 4 ELSE 5 END, display_name");
+    const result = await pool.query("SELECT id, display_name, role, bio, avatar_key, joined_at FROM team_members WHERE is_visible=true ORDER BY CASE role WHEN 'Owner' THEN 1 WHEN 'Admin' THEN 2 WHEN 'Manager' THEN 3 WHEN 'Editor' THEN 4 ELSE 5 END, display_name");
     const members = await Promise.all(result.rows.map(async m => ({...m, avatar_url: await teamAvatarUrl(m.avatar_key)})));
     res.json({members});
   } catch(error){next(error);}
