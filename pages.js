@@ -5,7 +5,7 @@ const MEMBERSHIP_WHATSAPP_NUMBER="919243059177";
 let user=null,isAdmin=false,toastTimer=null,playSession=null,heartbeat=null,video=null;
 let catalogue=[],saved=new Set(),memberLibrary={watchlist:[],progress:[],stats:{}};
 try{saved=new Set(JSON.parse(localStorage.getItem("dubsphere_my_list")||"[]"))}catch{}
-function toast(message){const el=$("#toast");if(!el)return;el.textContent=message;el.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove("show"),3000);}
+function toast(message){const el=$("#toast");if(!el||!String(message??"").trim())return;el.textContent=String(message);el.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove("show"),3000);}
 function fmt(sec){sec=Math.max(0,Number(sec)||0);return Math.floor(sec/60)+"m "+Math.floor(sec%60)+"s";}
 function shell(){
  $("#site-header").innerHTML='<header class="topbar"><a class="brand" href="/" aria-label="DUBSPHERE home"><span class="brand-mark">D<span>✦</span></span><span>DUB<span>SPHERE</span></span></a><nav class="desktop-nav"><a href="/" '+(page==="home"?'class="active"':"")+'>Home</a><a href="/explore" '+(page==="explore"||page==="anime"?'class="active"':"")+'>Explore</a><a href="/schedule">Schedule</a><a href="/account" '+(page==="account"?'class="active"':"")+'>Membership</a><a href="/team" '+(page==="team"?'class="active"':"")+'>Our Team</a></nav><div class="top-actions"><a class="header-link" href="/studio" id="studio-nav" hidden>Studio</a><a class="login-button" href="/account" id="header-account">Sign in <span>↗</span></a></div></header>';
