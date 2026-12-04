@@ -676,7 +676,7 @@ app.delete("/api/admin/media/seasons", requireUser, requireAdmin, async (req, re
   }catch(error){next(error);}
 });
 app.get("/api/admin/media/episodes", requireUser, requireAdmin, async(req,res,next)=>{
- try{const title=String(req.query.title||"").trim();if(!title)return res.json({episodes:[]});const result=await pool.query("SELECT id::text AS id,title,season_number,episode_number,episode_name,release_at,intro_start_seconds,intro_end_seconds FROM media_episodes WHERE title=$1 ORDER BY season_number,episode_number",[title]);res.json({episodes:result.rows});}catch(error){next(error);}
+ try{const title=String(req.query.title||"").trim();if(!title)return res.json({episodes:[]});const result=await pool.query("SELECT id::text AS id,title,season_number,episode_number,episode_name,thumbnail_key,release_at,intro_start_seconds,intro_end_seconds FROM media_episodes WHERE title=$1 ORDER BY season_number,episode_number",[title]);const episodes=await Promise.all(result.rows.map(async e=>({...e,thumbnail_url:e.thumbnail_key?await signedStorageUrl(e.thumbnail_key,3600):null})));res.json({episodes});}catch(error){next(error);}
 });
 app.get("/api/media/episodes", requireUser, async (req, res, next) => {
   if (!storageReady) return res.status(503).json({ error: "Video storage is not configured" });
