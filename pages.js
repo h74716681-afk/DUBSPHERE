@@ -101,13 +101,24 @@ async function watchPage(){
   const all=episodes.filter(x=>Number(x.season_number)===Number(ep.season_number));
   $("#watch-episodes").innerHTML=all.map(x=>'<a class="episode-card watch-episode-card '+(String(x.id)===String(ep.id)?"current ":"")+(x.is_locked?"episode-locked":"")+'" href="/watch?title='+encodeURIComponent(title)+'&episode='+encodeURIComponent(x.id)+'">'+(x.thumbnail_url?'<img class="episode-scene-thumb" src="'+esc(x.thumbnail_url)+'" alt="" loading="lazy">':'<span class="episode-scene-thumb episode-scene-placeholder">▶</span>')+'<span class="episode-card-copy"><strong>Episode '+x.episode_number+'</strong><span>'+(x.is_locked?"🔒 Premium required":esc(x.episode_name||""))+'</span></span></a>').join("");
   if(ep.is_locked||!ep.video_url){
-   video.pause();video.removeAttribute("src");video.load();
-   $("#watch-message").textContent="This episode is locked. Each anime has its first episode free; Premium membership is required for every episode after that.";
+   video.pause();video.removeAttribute("src");video.load();video.hidden=true;
+   $("#watch-message").textContent="Premium membership is required to watch this episode.";
    $("#watch-trial").textContent="";
-   const tools=$("#watch-tools");if(tools)tools.innerHTML='<a class="primary-button" href="/account">Get Premium membership ↗</a>';
+   const tools=$("#watch-tools");if(tools)tools.innerHTML="";
+   const overlay=$("#locked-player-overlay");
+   if(overlay){
+    const memberName=(user&&user.display_name)||"DUBSPHERE member";
+    const memberEmail=(user&&user.email)||"Not available";
+    const message='Namaste Dub Sir, I want to buy DUBSPHERE Premium membership (₹29 / 30 days).\\nName: '+memberName+'\\nRegistered email: '+memberEmail+'\\nAnime: '+title+'\\nEpisode: '+(ep.episode_number||"")+'\\nPlease share the payment QR.';
+    const whatsappUrl='https://api.whatsapp.com/send?phone='+MEMBERSHIP_WHATSAPP_NUMBER+'&text='+encodeURIComponent(message);
+    overlay.innerHTML='<div class="locked-membership-card"><div class="locked-membership-mark">D✦</div><p class="eyebrow">DUBSPHERE PREMIUM</p><h2>You need <em>membership</em><br>to watch this episode</h2><p class="locked-membership-copy">Unlock every episode with Premium access.</p><div class="locked-membership-price"><strong>₹29</strong><span>/ 30 days</span></div><a class="primary-button locked-buy-button" href="'+whatsappUrl+'">Buy membership ↗</a><small>Dub Sir will share the payment QR on WhatsApp. Membership activates after payment is manually verified.</small></div>';
+    overlay.hidden=false;
+   }
    await renderEpisodeCredits(ep.id);
    return;
   }
+  video.hidden=false;
+  const lockedOverlay=$("#locked-player-overlay");if(lockedOverlay){lockedOverlay.hidden=true;lockedOverlay.innerHTML="";}
   video.src=ep.video_url;
   $("#watch-message").textContent="Press play to watch.";
   $("#watch-trial").textContent="";
