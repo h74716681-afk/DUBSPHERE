@@ -401,3 +401,22 @@ body.modal-open{overflow:hidden}
 @media(max-width:700px){
   .toast{bottom:calc(92px + env(safe-area-inset-bottom))!important;z-index:90!important;max-width:calc(100vw - 36px);white-space:normal;text-align:center}
 }
+
+
+/* Locked episode player: premium membership purchase overlay */
+.video-frame{position:relative;aspect-ratio:16/9;min-height:300px}
+#watch-video[hidden]{display:none!important}
+.locked-player-overlay{position:absolute;inset:0;display:grid;place-items:center;padding:22px;background:radial-gradient(ellipse at 50% 35%,#35121d 0%,#160d14 48%,#08080a 100%);text-align:center}
+.locked-player-overlay[hidden]{display:none!important}
+.locked-membership-card{width:min(470px,100%);margin:auto}
+.locked-membership-mark{font:700 28px var(--display);color:#ff5365;margin-bottom:10px}
+.locked-membership-card .eyebrow{color:#ff7885;letter-spacing:.2em}
+.locked-membership-card h2{font:700 clamp(22px,4vw,36px) var(--display);line-height:1.12;margin:9px 0 12px;color:#fff}
+.locked-membership-card h2 em{font-style:normal;color:#ff5365}
+.locked-membership-copy{font-size:12px;color:#c1b5bd;margin:0 0 13px}
+.locked-membership-price{display:flex;align-items:baseline;justify-content:center;gap:7px;margin:5px 0 13px}
+.locked-membership-price strong{font:700 38px var(--display);color:#fff}
+.locked-membership-price span{font-size:11px;color:#b9aab2}
+.locked-buy-button{display:inline-flex;min-width:190px;justify-content:center;margin:0 auto 10px}
+.locked-membership-card>small{display:block;max-width:370px;margin:0 auto;color:#9d9099;font-size:9px;line-height:1.6}
+@media(max-width:600px){.video-frame{min-height:260px}.locked-player-overlay{padding:16px}.locked-membership-mark{font-size:23px;margin-bottom:4px}.locked-membership-card h2{font-size:23px}.locked-membership-price strong{font-size:32px}}
