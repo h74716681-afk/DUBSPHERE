@@ -360,3 +360,29 @@ body.modal-open{overflow:hidden}
 .episode-card-copy strong,.episode-card-copy>span{overflow:hidden;text-overflow:ellipsis}
 .watch-episode-card{width:100%;max-width:none}
 @media(max-width:600px){.episode-scene-thumb{width:108px;flex-basis:108px}.episode-card{gap:10px}}
+
+
+/* Fix iOS Safari My List dock item rendering */
+@media(max-width:700px){
+  .mobile-dock{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .mobile-dock>a:nth-child(4){
+    display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;
+    gap:3px!important;min-width:0;min-height:42px;padding:4px 0!important;
+    background:transparent!important;border:0!important;border-radius:0!important;
+    box-shadow:none!important;outline:0!important;-webkit-appearance:none;appearance:none;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .mobile-dock>a:nth-child(4)::before,
+  .mobile-dock>a:nth-child(4)::after{display:none!important;content:none!important}
+  .mobile-dock>a:nth-child(4)>span{
+    display:block!important;background:transparent!important;color:inherit!important;
+    font-size:20px!important;line-height:1.1!important;box-shadow:none!important;
+  }
+  .mobile-dock>a:nth-child(4)>small{
+    display:block!important;visibility:visible!important;opacity:1!important;
+    background:transparent!important;color:#8e8791!important;
+    font-size:8px!important;line-height:1.2!important;white-space:nowrap;
+    padding:0!important;margin:0!important;border:0!important;border-radius:0!important;
+    box-shadow:none!important;
+  }
+}
