@@ -395,3 +395,9 @@ body.modal-open{overflow:hidden}
   .mobile-dock>a.dock-my-list .dock-label{display:block!important;position:static!important;visibility:visible!important;opacity:1!important;transform:none!important;clip:auto!important;clip-path:none!important;width:auto!important;height:auto!important;overflow:visible!important;white-space:nowrap!important;font-family:Arial,sans-serif!important;font-size:8px!important;line-height:1.2!important;color:#8e8791!important;-webkit-text-fill-color:#8e8791!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding:0!important;margin:0!important}
   .mobile-dock>a.dock-my-list:before,.mobile-dock>a.dock-my-list:after,.mobile-dock>a.dock-my-list .dock-label:before,.mobile-dock>a.dock-my-list .dock-label:after{content:none!important;display:none!important}
 }
+
+
+/* Keep toast notifications clear of the fixed mobile navigation */
+@media(max-width:700px){
+  .toast{bottom:calc(92px + env(safe-area-inset-bottom))!important;z-index:90!important;max-width:calc(100vw - 36px);white-space:normal;text-align:center}
+}
