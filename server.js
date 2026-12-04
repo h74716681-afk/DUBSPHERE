@@ -268,9 +268,28 @@ app.post("/api/playback/start", apiLimiter, requireUser, async (req, res, next) 
     await client.query("BEGIN");
     await client.query("SELECT id FROM users WHERE id = $1 FOR UPDATE", [req.user.id]);
     const entitlement = await getEntitlement(client, req.user.id);
-    if (!entitlement.premium && entitlement.trial_seconds_remaining <= 0) {
-      await client.query("COMMIT");
-      return res.status(402).json({ error: "Trial finished. Membership required.", entitlement });
+    const admin = isAdminEmail(req.user.email);
+    const episodeAccess = await client.query(
+      `SELECT e.id, e.title,
+              (e.id = (
+                SELECT first_episode.id FROM media_episodes first_episode
+                WHERE first_episode.title = e.title AND first_episode.is_published = true
+                ORDER BY first_episode.season_number, first_episode.episode_number, first_episode.id
+                LIMIT 1
+              )) AS is_free_episode
+       FROM media_episodes e
+       JOIN media_titles t ON t.title = e.title
+       WHERE e.id::text = $1
+         AND ($2::boolean OR (e.is_published = true AND t.is_published = true AND (e.release_at IS NULL OR e.release_at <= now())))`,
+      [contentId, admin]
+    );
+    if (!episodeAccess.rowCount) {
+      await client.query("ROLLBACK");
+      return res.status(404).json({ error: "Episode not found or not released." });
+    }
+    if (!entitlement.premium && !admin && !episodeAccess.rows[0].is_free_episode) {
+      await client.query("ROLLBACK");
+      return res.status(402).json({ error: "This episode is Premium-only. Get membership to continue." });
     }
     const active = await client.query(
       "SELECT id, last_heartbeat FROM playback_sessions WHERE user_id = $1 AND status = 'active' FOR UPDATE",
@@ -284,12 +303,6 @@ app.post("/api/playback/start", apiLimiter, requireUser, async (req, res, next) 
       }
       await client.query("UPDATE playback_sessions SET status = 'stale', ended_at = now() WHERE id = $1", [active.rows[0].id]);
     }
-    if (!entitlement.premium) {
-      await client.query(
-        "INSERT INTO trial_usage (user_id, remaining_seconds) VALUES ($1, 1800) ON CONFLICT (user_id) DO NOTHING",
-        [req.user.id]
-      );
-    }
     const created = await client.query(
       "INSERT INTO playback_sessions (user_id, content_id, status) VALUES ($1, $2, 'active') RETURNING id, started_at",
       [req.user.id, contentId]
@@ -300,7 +313,7 @@ app.post("/api/playback/start", apiLimiter, requireUser, async (req, res, next) 
       started_at: created.rows[0].started_at,
       heartbeat_every_seconds: HEARTBEAT_INTERVAL_SECONDS,
       premium: entitlement.premium,
-      trial_seconds_remaining: entitlement.trial_seconds_remaining
+      free_episode_access: true
     });
   } catch (error) {
     await client.query("ROLLBACK");
@@ -669,15 +682,33 @@ app.get("/api/media/episodes", requireUser, async (req, res, next) => {
   try {
     const title = String(req.query.title || "").trim();
     if (!title || title.length > 160) return res.status(400).json({ error: "A valid title is required" });
+    const admin = isAdminEmail(req.user.email);
+    const entitlement = await getEntitlement(pool, req.user.id);
     const result = await pool.query(
-      "SELECT id, title, season_number, episode_number, episode_name, storage_key, is_published, release_at, intro_start_seconds, intro_end_seconds FROM media_episodes WHERE title = $1 AND ($2::boolean OR is_published = true) AND ($2::boolean OR release_at IS NULL OR release_at <= now()) ORDER BY season_number, episode_number",
-      [title, isAdminEmail(req.user.email)]
+      `SELECT e.id, e.title, e.season_number, e.episode_number, e.episode_name,
+              e.storage_key, e.is_published, e.release_at, e.intro_start_seconds, e.intro_end_seconds,
+              (e.id = (
+                SELECT first_episode.id FROM media_episodes first_episode
+                WHERE first_episode.title = e.title AND first_episode.is_published = true
+                ORDER BY first_episode.season_number, first_episode.episode_number, first_episode.id
+                LIMIT 1
+              )) AS is_free_episode
+       FROM media_episodes e
+       WHERE e.title = $1
+         AND ($2::boolean OR e.is_published = true)
+         AND ($2::boolean OR e.release_at IS NULL OR e.release_at <= now())
+       ORDER BY e.season_number, e.episode_number, e.id`,
+      [title, admin]
     );
-    const episodes = await Promise.all(result.rows.map(async (episode) => ({
-      id: episode.id, title: episode.title, season_number: episode.season_number,
-      episode_number: episode.episode_number, episode_name: episode.episode_name, is_published: episode.is_published, release_at: episode.release_at, intro_start_seconds: episode.intro_start_seconds, intro_end_seconds: episode.intro_end_seconds,
-      video_url: await signedStorageUrl(episode.storage_key, 3600)
-    })));
+    const episodes = await Promise.all(result.rows.map(async (episode) => {
+      const locked = !admin && !entitlement.premium && !episode.is_free_episode;
+      return {
+        id: episode.id, title: episode.title, season_number: episode.season_number,
+        episode_number: episode.episode_number, episode_name: episode.episode_name, is_published: episode.is_published, release_at: episode.release_at, intro_start_seconds: episode.intro_start_seconds, intro_end_seconds: episode.intro_end_seconds,
+        is_free_episode: Boolean(episode.is_free_episode), is_locked: locked,
+        video_url: locked ? null : await signedStorageUrl(episode.storage_key, 3600)
+      };
+    }));
     res.json({ episodes });
   } catch (error) { next(error); }
 });
