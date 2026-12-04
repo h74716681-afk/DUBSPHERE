@@ -351,3 +351,12 @@ body.modal-open{overflow:hidden}
 .membership-member-actions{display:flex;gap:7px}.membership-member-actions button{padding:9px 11px;font-size:10px}
 .membership-member-actions button:disabled{opacity:.35;cursor:not-allowed}
 @media(max-width:560px){.membership-search-row{grid-template-columns:1fr 100px}.membership-member-row{grid-template-columns:36px minmax(0,1fr);gap:9px}.membership-member-avatar,.membership-member-avatar img{width:36px;height:36px}.membership-member-actions{grid-column:2;display:flex}.membership-member-actions button{flex:1}}
+
+/* Episode scene preview cards */
+.episode-card{display:flex;flex-direction:row;align-items:center;gap:14px;min-width:0}
+.episode-scene-thumb{width:132px;aspect-ratio:16/9;flex:0 0 132px;object-fit:cover;border-radius:10px;background:#191316}
+.episode-scene-placeholder{display:grid;place-items:center;color:#b8a2a7;font-size:22px;background:linear-gradient(135deg,#28151b,#100d10)}
+.episode-card-copy{display:flex;flex-direction:column;gap:5px;min-width:0}
+.episode-card-copy strong,.episode-card-copy>span{overflow:hidden;text-overflow:ellipsis}
+.watch-episode-card{width:100%;max-width:560px}
+@media(max-width:600px){.episode-scene-thumb{width:108px;flex-basis:108px}.episode-card{gap:10px}}

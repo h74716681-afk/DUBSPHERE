@@ -95,6 +95,7 @@ async function storageOverview() {
 const MAX_VIDEO_UPLOAD_BYTES = 2 * 1024 * 1024 * 1024;
 const upload = multer({ dest: "/tmp/dubsphere-uploads", limits: { fileSize: MAX_VIDEO_UPLOAD_BYTES }, fileFilter: (_req, file, callback) => callback(null, ["video/mp4", "video/webm", "video/quicktime"].includes(file.mimetype)) });
 const posterUpload = multer({ dest: "/tmp/dubsphere-uploads", limits: { fileSize: 10 * 1024 * 1024 }, fileFilter: (_req, file, callback) => callback(null, ["image/jpeg", "image/png", "image/webp"].includes(file.mimetype)) });
+const episodeThumbnailUpload = multer({ dest:"/tmp/dubsphere-uploads", limits:{fileSize:5*1024*1024}, fileFilter:(_req,file,cb)=>cb(null,["image/jpeg","image/png","image/webp"].includes(file.mimetype)) });
 const PORT = Number(process.env.PORT || 3000);
 const COOKIE_NAME = "dubsphere_session";
 const SESSION_DAYS = 14;
@@ -686,7 +687,7 @@ app.get("/api/media/episodes", requireUser, async (req, res, next) => {
     const entitlement = await getEntitlement(pool, req.user.id);
     const result = await pool.query(
       `SELECT e.id, e.title, e.season_number, e.episode_number, e.episode_name,
-              e.storage_key, e.is_published, e.release_at, e.intro_start_seconds, e.intro_end_seconds,
+              e.storage_key, e.thumbnail_key, e.is_published, e.release_at, e.intro_start_seconds, e.intro_end_seconds,
               (e.id = (
                 SELECT first_episode.id FROM media_episodes first_episode
                 WHERE first_episode.title = e.title AND first_episode.is_published = true
@@ -706,6 +707,7 @@ app.get("/api/media/episodes", requireUser, async (req, res, next) => {
         id: episode.id, title: episode.title, season_number: episode.season_number,
         episode_number: episode.episode_number, episode_name: episode.episode_name, is_published: episode.is_published, release_at: episode.release_at, intro_start_seconds: episode.intro_start_seconds, intro_end_seconds: episode.intro_end_seconds,
         is_free_episode: Boolean(episode.is_free_episode), is_locked: locked,
+        thumbnail_url: episode.thumbnail_key ? await signedStorageUrl(episode.thumbnail_key, 3600) : null,
         video_url: locked ? null : await signedStorageUrl(episode.storage_key, 3600)
       };
     }));
@@ -719,10 +721,11 @@ app.patch("/api/admin/media/episodes/:id/settings", requireUser, requireAdmin, a
 });
 
   try {
-    const found = await pool.query("SELECT id, storage_key FROM media_episodes WHERE id = $1", [req.params.id]);
+    const found = await pool.query("SELECT id, storage_key, thumbnail_key FROM media_episodes WHERE id = $1", [req.params.id]);
     if (!found.rowCount) return res.status(404).json({ error: "Episode not found" });
     if (storageReady && found.rows[0].storage_key) {
       await deleteStorageObject(found.rows[0].storage_key);
+      if(found.rows[0].thumbnail_key) await deleteStorageObject(found.rows[0].thumbnail_key);
     }
     await pool.query("DELETE FROM user_watch_progress WHERE episode_id=$1",[String(found.rows[0].id)]);
     await pool.query("DELETE FROM media_episodes WHERE id = $1", [req.params.id]);
@@ -873,6 +876,26 @@ app.post("/api/admin/media/episodes/:id/character-photo", requireUser, requireAd
  });
 });
 
+app.post("/api/admin/media/episodes/:id/thumbnail", requireUser, requireAdmin, (req,res,next)=>{
+ episodeThumbnailUpload.single("photo")(req,res,async uploadError=>{
+  if(uploadError)return res.status(uploadError.code==="LIMIT_FILE_SIZE"?413:400).json({error:uploadError.code==="LIMIT_FILE_SIZE"?"Episode thumbnail must be 5 MB or smaller":"Choose JPG, PNG, or WebP"});
+  const file=req.file;let key=null;
+  try{
+   if(!file)return res.status(400).json({error:"Select an episode thumbnail"});
+   if(!storageReady)return res.status(503).json({error:"Photo storage is not configured"});
+   const ep=await pool.query("SELECT thumbnail_key FROM media_episodes WHERE id=$1",[req.params.id]);
+   if(!ep.rowCount)return res.status(404).json({error:"Episode not found"});
+   const ext=({"image/jpeg":"jpg","image/png":"png","image/webp":"webp"})[file.mimetype];
+   key="episode-thumbnails/"+crypto.randomUUID()+"."+ext;
+   const storedKey=await putStorageObject({Key:key,Body:fs.createReadStream(file.path),ContentLength:file.size,ContentType:file.mimetype});
+   await pool.query("UPDATE media_episodes SET thumbnail_key=$1 WHERE id=$2",[storedKey,req.params.id]);
+   if(ep.rows[0].thumbnail_key)await deleteStorageObject(ep.rows[0].thumbnail_key).catch(error=>console.warn("Old episode thumbnail cleanup failed:",error.message));
+   res.status(201).json({ok:true,thumbnail_url:await signedStorageUrl(storedKey,3600)});
+  }catch(error){if(key)await deleteStorageObject(key).catch(()=>{});next(error);}
+  finally{if(file)fs.promises.unlink(file.path).catch(()=>{});}
+ });
+});
+
 app.put("/api/admin/media/episodes/:id/credits", requireUser, requireAdmin, async(req,res,next)=>{
  try{
   const episode=await pool.query("SELECT id FROM media_episodes WHERE id=$1",[req.params.id]);
@@ -938,6 +961,7 @@ async function initializeMediaLibrary(){
  )`);
  await pool.query("ALTER TABLE media_upload_intents ADD COLUMN IF NOT EXISTS release_at TIMESTAMPTZ, ADD COLUMN IF NOT EXISTS intro_start_seconds INTEGER, ADD COLUMN IF NOT EXISTS intro_end_seconds INTEGER");
  await pool.query("ALTER TABLE media_episodes ADD COLUMN IF NOT EXISTS release_at TIMESTAMPTZ, ADD COLUMN IF NOT EXISTS intro_start_seconds INTEGER, ADD COLUMN IF NOT EXISTS intro_end_seconds INTEGER");
+ await pool.query("ALTER TABLE media_episodes ADD COLUMN IF NOT EXISTS thumbnail_key TEXT");
  await pool.query("CREATE TABLE IF NOT EXISTS user_watchlist(user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,title VARCHAR(160) NOT NULL REFERENCES media_titles(title) ON DELETE CASCADE,created_at TIMESTAMPTZ NOT NULL DEFAULT now(),PRIMARY KEY(user_id,title))");
  await pool.query("CREATE TABLE IF NOT EXISTS user_watch_progress(user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,episode_id TEXT NOT NULL,current_seconds INTEGER NOT NULL DEFAULT 0,duration_seconds INTEGER NOT NULL DEFAULT 0,completed BOOLEAN NOT NULL DEFAULT false,total_watch_seconds BIGINT NOT NULL DEFAULT 0,updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),PRIMARY KEY(user_id,episode_id))");
  await pool.query("CREATE INDEX IF NOT EXISTS user_watch_progress_recent_idx ON user_watch_progress(user_id,updated_at DESC)");
