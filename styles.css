@@ -168,7 +168,7 @@ body.modal-open{overflow:hidden}
 .watch-status{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 3px;color:#aaa;font-size:11px}
 .watch-status strong{color:#ff8b94}
 .watch-next{margin-top:42px}
-.watch-next>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.watch-next>div{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
 .account-page,.studio-page{max-width:1120px;margin:0 auto;padding:20px 6% 90px}
 .account-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .account-panel,.studio-card{background:linear-gradient(145deg,#19141a,#100e12);border:1px solid #3a303a;border-radius:12px;padding:25px}
@@ -205,7 +205,7 @@ body.modal-open{overflow:hidden}
  .anime-detail-poster{font-size:70px}.anime-detail-copy h1{font-size:30px}.detail-description{font-size:12px;line-height:1.6}
  .episode-grid{grid-template-columns:1fr}.account-page,.studio-page{padding:15px 5% 65px}
  .account-grid,.studio-grid{grid-template-columns:1fr}.studio-wide{grid-column:auto}
- .watch-next>div{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .watch-next>div{grid-template-columns:minmax(0,1fr)}
  .payment-row{grid-template-columns:1fr auto;gap:8px}.payment-row span:last-child{grid-column:1/-1}
 }
 @media(max-width:420px){.desktop-nav{gap:10px}.desktop-nav a{font-size:9px}.brand{font-size:13px}.brand-mark{width:30px;height:30px}.login-button{font-size:9px;padding:10px 11px}.anime-detail-layout{grid-template-columns:1fr}.anime-detail-poster{max-width:220px}.studio-two{grid-template-columns:1fr}}
@@ -358,5 +358,5 @@ body.modal-open{overflow:hidden}
 .episode-scene-placeholder{display:grid;place-items:center;color:#b8a2a7;font-size:22px;background:linear-gradient(135deg,#28151b,#100d10)}
 .episode-card-copy{display:flex;flex-direction:column;gap:5px;min-width:0}
 .episode-card-copy strong,.episode-card-copy>span{overflow:hidden;text-overflow:ellipsis}
-.watch-episode-card{width:100%;max-width:560px}
+.watch-episode-card{width:100%;max-width:none}
 @media(max-width:600px){.episode-scene-thumb{width:108px;flex-basis:108px}.episode-card{gap:10px}}
