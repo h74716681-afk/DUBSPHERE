@@ -721,10 +721,11 @@ app.patch("/api/admin/media/episodes/:id/settings", requireUser, requireAdmin, a
 });
 
   try {
-    const found = await pool.query("SELECT id, storage_key FROM media_episodes WHERE id = $1", [req.params.id]);
+    const found = await pool.query("SELECT id, storage_key, thumbnail_key FROM media_episodes WHERE id = $1", [req.params.id]);
     if (!found.rowCount) return res.status(404).json({ error: "Episode not found" });
     if (storageReady && found.rows[0].storage_key) {
       await deleteStorageObject(found.rows[0].storage_key);
+      if(found.rows[0].thumbnail_key) await deleteStorageObject(found.rows[0].thumbnail_key);
     }
     await pool.query("DELETE FROM user_watch_progress WHERE episode_id=$1",[String(found.rows[0].id)]);
     await pool.query("DELETE FROM media_episodes WHERE id = $1", [req.params.id]);
