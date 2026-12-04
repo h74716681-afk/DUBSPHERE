@@ -386,3 +386,12 @@ body.modal-open{overflow:hidden}
     box-shadow:none!important;
   }
 }
+
+
+/* Rebuild the My List label separately to avoid iOS Safari glyph/paint artifacts */
+@media(max-width:700px){
+  .mobile-dock>a.dock-my-list{display:flex!important;align-items:center!important;justify-content:center!important;flex-direction:column!important;gap:3px!important;min-width:0!important}
+  .mobile-dock>a.dock-my-list .dock-my-list-icon{display:block!important;font-family:Arial,sans-serif!important;font-size:20px!important;line-height:1.1!important;color:#8e8791!important;-webkit-text-fill-color:#8e8791!important;background:transparent!important}
+  .mobile-dock>a.dock-my-list .dock-label{display:block!important;position:static!important;visibility:visible!important;opacity:1!important;transform:none!important;clip:auto!important;clip-path:none!important;width:auto!important;height:auto!important;overflow:visible!important;white-space:nowrap!important;font-family:Arial,sans-serif!important;font-size:8px!important;line-height:1.2!important;color:#8e8791!important;-webkit-text-fill-color:#8e8791!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding:0!important;margin:0!important}
+  .mobile-dock>a.dock-my-list:before,.mobile-dock>a.dock-my-list:after,.mobile-dock>a.dock-my-list .dock-label:before,.mobile-dock>a.dock-my-list .dock-label:after{content:none!important;display:none!important}
+}
