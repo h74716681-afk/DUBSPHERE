@@ -420,3 +420,17 @@ body.modal-open{overflow:hidden}
 .locked-buy-button{display:inline-flex;min-width:190px;justify-content:center;margin:0 auto 10px}
 .locked-membership-card>small{display:block;max-width:370px;margin:0 auto;color:#9d9099;font-size:9px;line-height:1.6}
 @media(max-width:600px){.video-frame{min-height:260px}.locked-player-overlay{padding:16px}.locked-membership-mark{font-size:23px;margin-bottom:4px}.locked-membership-card h2{font-size:23px}.locked-membership-price strong{font-size:32px}}
+
+
+/* Mobile navigation moved to the top, directly below the brand header */
+@media(max-width:700px){
+  .mobile-dock{
+    position:sticky!important;top:0!important;bottom:auto!important;left:auto!important;right:auto!important;
+    width:100%;margin:0;border-left:0;border-right:0;border-radius:0;
+    grid-template-columns:repeat(6,minmax(0,1fr));z-index:24;
+    padding:9px 6px;background:#111014f2;border-top:1px solid #ffffff12;
+    border-bottom:1px solid #ffffff20;box-shadow:0 8px 22px #0005;
+  }
+  body{padding-bottom:0!important}
+  .toast{bottom:25px!important}
+}
