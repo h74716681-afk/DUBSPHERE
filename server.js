@@ -35,7 +35,7 @@ if (primaryStorageReady) {
   });
 }
 let extraStorageConfig = [];
-for (const envName of ["DUBSPHERE_STORAGE_POOLS","DUBSPHERE_STORAGE_POOL_03"]) {
+for (const envName of ["DUBSPHERE_STORAGE_POOLS", ...Array.from({length: 8}, (_, i) => `DUBSPHERE_STORAGE_POOL_${String(i + 3).padStart(2, "0")}`)]) {
   try {
     const parsed = JSON.parse(process.env[envName] || "[]");
     if (Array.isArray(parsed)) extraStorageConfig.push(...parsed);
