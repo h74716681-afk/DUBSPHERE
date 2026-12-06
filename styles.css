@@ -765,3 +765,44 @@ button,a{touch-action:manipulation}
   .mobile-dock{display:none!important;visibility:hidden!important}
   .mobile-navigation{position:absolute!important;top:64px!important;left:0!important;right:0!important}
 }
+
+
+/* Android mobile: prevent horizontal page drift/overscroll */
+@media(max-width:700px){
+  html{
+    width:100%;
+    max-width:100%;
+    overflow-x:clip;
+  }
+  body{
+    width:100%;
+    max-width:100%;
+    overflow-x:clip;
+  }
+  #site-header,#page-root,#site-footer{
+    width:100%;
+    max-width:100%;
+    min-width:0;
+  }
+  #page-root{
+    overflow-x:clip;
+  }
+  .cinema-hero{
+    width:100%;
+    max-width:100%;
+    overflow:hidden;
+  }
+  .cinema-content{
+    width:100%;
+    min-width:0;
+    max-width:620px;
+  }
+  .cinema-vertical{
+    right:12px;
+  }
+  body:before{
+    inset-block:-18%;
+    inset-inline:0;
+    max-width:100%;
+  }
+}
