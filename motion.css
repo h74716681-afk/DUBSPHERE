@@ -206,3 +206,54 @@ body[data-page="home"] .page-membership.is-visible .sentence-copy>span:nth-child
 @media(hover:hover) and (pointer:fine){.anime-card:hover,.poster-card:hover,.team-card:hover,.episode-card:hover,.schedule-card:hover,.review-card:hover{transform:translateY(-7px) scale(1.012)}}
 @media(max-width:700px){body:before{inset:-18%;animation-duration:34s}.ds-scroll-track{height:2px}.topbar{animation-duration:.55s}.desktop-nav a{animation:none}.reveal-ready [data-reveal]:not(.is-visible){transform:translate3d(0,22px,0) scale(.995);filter:blur(3px)}.video-frame{animation-duration:.65s}}
 @media(prefers-reduced-motion:reduce){body:before,body:after,.topbar,.brand,.desktop-nav a,.top-actions>*,.video-frame{animation:none!important}.reveal-ready [data-reveal],.reveal-ready [data-reveal]:not(.is-visible),.reveal-ready [data-reveal].is-visible{opacity:1!important;transform:none!important;filter:none!important;transition:none!important}.ds-scroll-track{display:none!important}}
+
+
+/* DUBSPHERE cinematic depth layer — frontend-only enhancement */
+.cinema-hero{perspective:1500px;transform-style:preserve-3d}
+.cinema-backdrop{translate:var(--ds-bg-x,0px) var(--ds-bg-y,0px);will-change:transform,translate}
+.cinema-content{transform-style:preserve-3d;translate:var(--ds-copy-x,0px) var(--ds-copy-y,0px)}
+.ds-hero-orb{position:absolute;z-index:-1;right:clamp(2%,8vw,12%);top:50%;width:min(38vw,460px);aspect-ratio:1;translate:0 -50%;border-radius:50%;pointer-events:none;transform-style:preserve-3d;opacity:.76;filter:drop-shadow(0 0 55px #ef343c35);animation:ds-orb-float 11s ease-in-out infinite alternate}
+.ds-orb-core{position:absolute;inset:12%;border-radius:50%;background:radial-gradient(circle at 31% 27%,#ffb2a4 0,#e34b58 12%,#681b2b 38%,#1b0c18 70%,#09090b 100%);box-shadow:inset -28px -24px 55px #050408c9,inset 12px 12px 35px #ffb3a855,0 0 90px #ed34424a}
+.ds-orb-ring{position:absolute;inset:5% -18%;border:1px solid #ffb1ad75;border-radius:50%;transform:rotateX(68deg) rotateZ(-24deg);box-shadow:0 0 18px #ef343c20}
+.ds-orb-ring.ring-two{inset:17% -26%;transform:rotateX(72deg) rotateZ(34deg);border-color:#f4d6d655}
+.ds-orb-glint{position:absolute;inset:22% 27% 50% 19%;border-radius:50%;background:linear-gradient(130deg,#fff8,transparent 72%);filter:blur(9px);transform:rotate(-28deg)}
+@keyframes ds-orb-float{0%{transform:rotate(-7deg) translate3d(0,0,0) scale(.97)}100%{transform:rotate(8deg) translate3d(0,-14px,0) scale(1.025)}}
+@media(max-width:700px){.ds-hero-orb{width:68vw;right:-17%;top:43%;opacity:.38}.cinema-content{translate:0 0}}
+/* Pointer-driven 3D depth is enabled only on fine pointers. */
+@media(hover:hover) and (pointer:fine){
+ .ds-tilt-card{transform:perspective(1100px) rotateX(var(--ds-tilt-x,0deg)) rotateY(var(--ds-tilt-y,0deg)) translateZ(0);transform-style:preserve-3d;transition:transform .18s ease-out,box-shadow .35s,border-color .35s}
+ .ds-tilt-card.ds-tilt-active{transform:perspective(1100px) rotateX(var(--ds-tilt-x,0deg)) rotateY(var(--ds-tilt-y,0deg)) translateY(-3px);box-shadow:0 24px 60px #0009,0 0 0 1px #ef343c24}
+ 
+}
+/* Search input emits a short particle burst for each newly typed character. */
+.explore-search.ds-search-shell{position:relative;isolation:isolate;overflow:visible;transition:border-color .28s,box-shadow .28s,transform .28s}
+.explore-search.ds-search-shell:focus-within{border-color:#ef5962;box-shadow:0 0 0 1px #ef343c33,0 0 34px #ef343c18}
+.ds-search-particle-layer{position:absolute;inset:0;z-index:4;overflow:visible;pointer-events:none}
+.ds-search-particle{position:absolute;width:4px;height:4px;border-radius:50%;background:#ff9da2;box-shadow:0 0 8px 2px #ef343caa;pointer-events:none;animation:ds-search-particle .62s cubic-bezier(.16,.8,.28,1) forwards}
+.ds-search-particle:nth-child(3n){width:3px;height:3px;background:#fff;box-shadow:0 0 9px 2px #fff9}
+@keyframes ds-search-particle{0%{opacity:0;transform:translate3d(0,0,0) scale(.25)}12%{opacity:1}100%{opacity:0;transform:translate3d(var(--ds-px),var(--ds-py),0) scale(0) rotate(110deg)}}
+.explore-search input:focus{box-shadow:none}
+.ds-sound-toggle{position:fixed;right:22px;bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:1001;display:inline-flex;align-items:center;gap:9px;padding:10px 13px;border:1px solid #ffffff25;border-radius:999px;background:linear-gradient(135deg,#1c1519eF,#09090beF);color:#f5e9eb;font:700 9px var(--body);letter-spacing:.14em;backdrop-filter:blur(16px);box-shadow:0 8px 28px #0008;cursor:pointer;transition:transform .25s,border-color .25s,box-shadow .25s}
+.ds-sound-toggle:hover{transform:translateY(-3px);border-color:#ef5962;box-shadow:0 10px 34px #ef343c24}
+.ds-sound-toggle[aria-pressed="true"]{border-color:#ef5962;color:#ffb3b7}
+.ds-sound-indicator{width:7px;height:7px;border-radius:50%;background:#777;box-shadow:0 0 0 3px #ffffff0b}
+.ds-sound-toggle[aria-pressed="true"] .ds-sound-indicator{background:#ff5962;box-shadow:0 0 12px #ef343c}
+@media(max-width:560px){.ds-sound-toggle{right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));padding:9px 11px;font-size:8px}}
+@media(prefers-reduced-motion:reduce){.ds-hero-orb{animation:none!important}.ds-search-particle{display:none!important}.ds-tilt-card{transform:none!important;transition:none!important}.cinema-backdrop,.cinema-content{translate:0 0!important}}
+
+
+/* Premium surface pass shared by every existing page */
+.topbar{background:linear-gradient(180deg,#111014f5,#09090bea);backdrop-filter:blur(22px) saturate(135%);border-bottom-color:#ffffff16;box-shadow:0 12px 38px #0004}
+.brand-mark{border-radius:9px;background:linear-gradient(145deg,#ef343c14,#09090b);box-shadow:inset 0 0 18px #ef343c12,0 0 22px #ef343c14}
+.primary-button,.login-button{border-radius:8px;letter-spacing:.045em}
+.primary-button{background:linear-gradient(125deg,#ff5159,#d91f2b 72%,#a91424);box-shadow:0 10px 32px #ef343c32,inset 0 1px #ffffff35}
+.primary-button:hover{background:linear-gradient(125deg,#ff6870,#ed2935 72%,#b71929);box-shadow:0 14px 38px #ef343c4a}
+.explore-search{border-radius:14px;background:linear-gradient(145deg,#171318ed,#0e0d11ed);backdrop-filter:blur(18px);box-shadow:inset 0 1px #ffffff0a,0 14px 34px #0004}
+.poster-card,.poster{border-radius:12px}
+.anime-card{border-radius:14px}
+.section-heading h2,.inner-page-heading h1,.cinema-content h1{ text-shadow:0 10px 36px #0008}
+.filter{backdrop-filter:blur(10px);background:#ffffff05}
+.filter.active{box-shadow:0 7px 24px #ef343c2d,inset 0 1px #ffffff45}
+@media(max-width:700px){.topbar{backdrop-filter:blur(16px)}.primary-button{min-height:44px}}
+
+.ds-sound-toggle:focus-visible{outline:2px solid #ff9298;outline-offset:4px}
