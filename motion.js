@@ -76,10 +76,6 @@
    if(entry.isIntersecting){entry.target.classList.add("is-visible");revealObserver.unobserve(entry.target);}
   }),{threshold:.035,rootMargin:"0px 0px -34px 0px"});
   mark(document);
-  mutationObserver=new MutationObserver(records=>records.forEach(record=>record.addedNodes.forEach(node=>{
-   if(node.nodeType===1)mark(node);
-  })));
-  mutationObserver.observe(main,{childList:true,subtree:true});
  }
 
  function setupScrollProgress(){
