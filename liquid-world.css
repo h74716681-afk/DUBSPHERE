@@ -1,0 +1,89 @@
+/* DUBSPHERE Liquid World — site-wide spatial material system. */
+:root {
+  --ds-liquid-ease: cubic-bezier(.18,.78,.18,1);
+  --ds-liquid-red: #ef343c;
+  --ds-liquid-surface: rgba(19,17,22,.58);
+  --ds-liquid-edge: rgba(255,255,255,.17);
+}
+html { background: #09090b; }
+body { position: relative; isolation: isolate; background: transparent !important; }
+body:before { z-index: -1; }
+
+.ds-liquid-world {
+  position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none;
+  background: radial-gradient(ellipse at 12% 22%,rgba(115,12,34,.16),transparent 38%),
+              radial-gradient(ellipse at 82% 76%,rgba(77,12,28,.12),transparent 42%),#09090b;
+}
+.ds-liquid-world-canvas { display:block; width:100%; height:100%; opacity:.94; pointer-events:none; }
+.ds-webgl-fallback .ds-liquid-world-canvas { display:none; }
+#site-header,#page-root,#site-footer { position:relative; z-index:2; }
+#site-header { z-index:20; }
+.noise { z-index:5; }
+
+.ds-liquid-surface {
+  position:relative; isolation:isolate; overflow:hidden;
+  background-color:var(--ds-liquid-surface) !important;
+  background-image:
+    radial-gradient(280px circle at var(--ds-glass-x,50%) var(--ds-glass-y,0%),rgba(255,255,255,.14),transparent 68%),
+    linear-gradient(145deg,rgba(255,255,255,.085),rgba(255,255,255,.018) 48%,rgba(239,52,60,.045));
+  border-color:var(--ds-liquid-edge) !important;
+  -webkit-backdrop-filter:blur(22px) saturate(145%);
+  backdrop-filter:blur(22px) saturate(145%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.2),inset 0 -1px 0 rgba(255,255,255,.035),0 18px 46px rgba(0,0,0,.24);
+  transition:background-color .48s var(--ds-liquid-ease),border-color .48s var(--ds-liquid-ease),box-shadow .48s var(--ds-liquid-ease),transform .48s var(--ds-liquid-ease);
+}
+.ds-liquid-surface:after {
+  content:""; position:absolute; inset:0; z-index:-1; border-radius:inherit; pointer-events:none;
+  background:linear-gradient(118deg,transparent 8%,rgba(255,255,255,.085) 24%,transparent 42%),
+             radial-gradient(240px circle at var(--ds-glass-x,50%) var(--ds-glass-y,0%),rgba(255,255,255,.12),transparent 72%);
+  opacity:.62; mix-blend-mode:screen; transition:opacity .4s var(--ds-liquid-ease);
+}
+.ds-liquid-surface:focus-within {
+  border-color:rgba(255,112,122,.48) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 0 0 1px rgba(239,52,60,.16),0 18px 48px rgba(0,0,0,.3);
+}
+@media (hover:hover) and (pointer:fine) {
+  .ds-liquid-surface:hover {
+    border-color:rgba(255,150,156,.42) !important;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 24px 58px rgba(0,0,0,.34),0 0 28px rgba(239,52,60,.075);
+  }
+  .ds-liquid-surface:hover:after { opacity:.9; }
+}
+.ds-liquid-surface:focus-visible,.ds-liquid-surface a:focus-visible,.ds-liquid-surface button:focus-visible,
+a.ds-liquid-surface:focus-visible,button.ds-liquid-surface:focus-visible { outline:2px solid rgba(255,150,156,.92); outline-offset:3px; }
+
+.topbar.ds-liquid-surface {
+  background-color:rgba(12,11,15,.62) !important;
+  border-top:1px solid rgba(255,255,255,.22);
+  border-bottom-color:rgba(255,255,255,.12) !important;
+  -webkit-backdrop-filter:blur(28px) saturate(165%);
+  backdrop-filter:blur(28px) saturate(165%);
+}
+.mobile-navigation.ds-liquid-surface,.modal.ds-liquid-surface,.search-panel.ds-liquid-surface {
+  background-color:rgba(13,12,17,.86) !important;
+  -webkit-backdrop-filter:blur(30px) saturate(160%);
+  backdrop-filter:blur(30px) saturate(160%);
+}
+.primary-button.ds-liquid-surface,.login-button.ds-liquid-surface {
+  background-image:linear-gradient(150deg,rgba(255,255,255,.24),transparent 42%),linear-gradient(115deg,#ff5159,#b91e2c 72%,#8d1726);
+  color:#fff !important; border:1px solid rgba(255,178,182,.5) !important;
+}
+input.ds-liquid-surface,textarea.ds-liquid-surface,select.ds-liquid-surface { background-color:rgba(7,7,10,.56) !important; color:#f7f5f4; }
+input.ds-liquid-surface::placeholder,textarea.ds-liquid-surface::placeholder { color:rgba(235,229,233,.54); }
+.poster-card.ds-liquid-surface { overflow:hidden; }
+.video-frame.ds-liquid-surface { background-color:rgba(8,8,11,.72) !important; }
+.ds-liquid-surface video { position:relative; z-index:1; }
+
+@media (max-width:760px) {
+  .ds-liquid-world-canvas { opacity:.78; }
+  .ds-liquid-surface {
+    -webkit-backdrop-filter:blur(16px) saturate(135%);
+    backdrop-filter:blur(16px) saturate(135%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 12px 28px rgba(0,0,0,.2);
+  }
+  .ds-liquid-surface:after { opacity:.42; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .ds-liquid-world-canvas { opacity:.72; }
+  .ds-liquid-surface,.ds-liquid-surface:after { transition:none !important; }
+}

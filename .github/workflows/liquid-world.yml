@@ -1,0 +1,32 @@
+name: DUBSPHERE Liquid World
+on:
+  pull_request:
+    paths:
+      - "scene3d.js"
+      - "liquid-world.css"
+      - "tests/liquid-world-smoke.test.js"
+      - "*.html"
+      - "package.json"
+  push:
+    branches: ["main"]
+    paths:
+      - "scene3d.js"
+      - "liquid-world.css"
+      - "tests/liquid-world-smoke.test.js"
+      - "*.html"
+      - "package.json"
+
+jobs:
+  liquid-world:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Check JavaScript syntax
+        run: node --check scene3d.js
+      - name: Run liquid world smoke tests
+        run: npm run test:liquid-world
