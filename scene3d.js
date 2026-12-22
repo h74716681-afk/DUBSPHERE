@@ -19,7 +19,7 @@
     "attribute vec2 a_position;",
     "varying vec2 v_uv;",
     "void main(){v_uv=a_position*0.5+0.5;gl_Position=vec4(a_position,0.0,1.0);}"
-  ].join("\\n");
+  ].join("\n");
 
   const fragmentSource = [
     "precision highp float;",
@@ -79,7 +79,7 @@
     " float vignette=smoothstep(1.55,0.18,length(uv*vec2(0.55,0.72)));",
     " gl_FragColor=vec4(color*(0.68+vignette*0.32),1.0);",
     "}"
-  ].join("\\n");
+  ].join("\n");
 
   function compile(type, source) {
     const shader = gl.createShader(type);
