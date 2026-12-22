@@ -5,17 +5,6 @@
   const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const finePointer=window.matchMedia('(hover:hover) and (pointer:fine)').matches;
 
-  function addHeroOrb(){
-    const hero=document.querySelector('.cinema-hero');
-    if(!hero||hero.querySelector('.ds-hero-orb'))return;
-    const orb=document.createElement('div');orb.className='ds-hero-orb';orb.setAttribute('aria-hidden','true');
-    const core=document.createElement('span');core.className='ds-orb-core';
-    const ringOne=document.createElement('span');ringOne.className='ds-orb-ring';
-    const ringTwo=document.createElement('span');ringTwo.className='ds-orb-ring ring-two';
-    const glint=document.createElement('span');glint.className='ds-orb-glint';
-    orb.append(core,ringOne,ringTwo,glint);hero.appendChild(orb);
-  }
-
   function setupDepth(){
     if(reduced||!finePointer)return;
     document.querySelectorAll('.cinema-hero').forEach(hero=>{
@@ -33,7 +22,7 @@
     });
   }
 
-  const tiltSelector='.anime-card,.poster-card,.team-card,.episode-card,.schedule-card,.review-card,.price-card,.studio-panel,.account-panel,.detail-panel';
+  const tiltSelector='.anime-card,.poster-card,.team-card,.episode-card,.schedule-card,.review-card,.price-card,.studio-panel,.account-panel,.detail-panel,.membership,.home-welcome,.explore-tools-wrap,.watch-tools,.video-frame,.inner-page-heading,.explore-masthead,.discover-links a,.topbar,.modal,.player-shell,.filter,.primary-button,.login-button,.subtle-button';
   function attachTilt(scope=document){
     if(reduced||!finePointer)return;
     const nodes=[];
@@ -43,8 +32,8 @@
       if(el.dataset.dsTiltBound)return;el.dataset.dsTiltBound='1';el.classList.add('ds-tilt-card');
       el.addEventListener('pointermove',event=>{
         const r=el.getBoundingClientRect(),x=(event.clientX-r.left)/r.width,y=(event.clientY-r.top)/r.height;
-        el.style.setProperty('--ds-tilt-x',((.5-y)*7).toFixed(2)+'deg');
-        el.style.setProperty('--ds-tilt-y',((x-.5)*8).toFixed(2)+'deg');
+        el.style.setProperty('--ds-tilt-x',((.5-y)*10).toFixed(2)+'deg');
+        el.style.setProperty('--ds-tilt-y',((x-.5)*12).toFixed(2)+'deg');
         el.classList.add('ds-tilt-active');
       },{passive:true});
       el.addEventListener('pointerleave',()=>{
@@ -121,7 +110,7 @@
   }
 
   function init(){
-    addHeroOrb();setupDepth();attachTilt();setupSearchParticles();setupSoundToggle();
+    setupDepth();attachTilt();setupSearchParticles();setupSoundToggle();
     const main=document.querySelector('main');
     if(main&&'MutationObserver'in window){
       const observer=new MutationObserver(records=>records.forEach(record=>record.addedNodes.forEach(node=>{if(node.nodeType===1)attachTilt(node)})));

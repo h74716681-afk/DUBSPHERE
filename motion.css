@@ -212,13 +212,6 @@ body[data-page="home"] .page-membership.is-visible .sentence-copy>span:nth-child
 .cinema-hero{perspective:1500px;transform-style:preserve-3d}
 .cinema-backdrop{translate:var(--ds-bg-x,0px) var(--ds-bg-y,0px);will-change:transform,translate}
 .cinema-content{transform-style:preserve-3d;translate:var(--ds-copy-x,0px) var(--ds-copy-y,0px)}
-.ds-hero-orb{position:absolute;z-index:-1;right:clamp(2%,8vw,12%);top:50%;width:min(38vw,460px);aspect-ratio:1;translate:0 -50%;border-radius:50%;pointer-events:none;transform-style:preserve-3d;opacity:.76;filter:drop-shadow(0 0 55px #ef343c35);animation:ds-orb-float 11s ease-in-out infinite alternate}
-.ds-orb-core{position:absolute;inset:12%;border-radius:50%;background:radial-gradient(circle at 31% 27%,#ffb2a4 0,#e34b58 12%,#681b2b 38%,#1b0c18 70%,#09090b 100%);box-shadow:inset -28px -24px 55px #050408c9,inset 12px 12px 35px #ffb3a855,0 0 90px #ed34424a}
-.ds-orb-ring{position:absolute;inset:5% -18%;border:1px solid #ffb1ad75;border-radius:50%;transform:rotateX(68deg) rotateZ(-24deg);box-shadow:0 0 18px #ef343c20}
-.ds-orb-ring.ring-two{inset:17% -26%;transform:rotateX(72deg) rotateZ(34deg);border-color:#f4d6d655}
-.ds-orb-glint{position:absolute;inset:22% 27% 50% 19%;border-radius:50%;background:linear-gradient(130deg,#fff8,transparent 72%);filter:blur(9px);transform:rotate(-28deg)}
-@keyframes ds-orb-float{0%{transform:rotate(-7deg) translate3d(0,0,0) scale(.97)}100%{transform:rotate(8deg) translate3d(0,-14px,0) scale(1.025)}}
-@media(max-width:700px){.ds-hero-orb{width:68vw;right:-17%;top:43%;opacity:.38}.cinema-content{translate:0 0}}
 /* Pointer-driven 3D depth is enabled only on fine pointers. */
 @media(hover:hover) and (pointer:fine){
  .ds-tilt-card{transform:perspective(1100px) rotateX(var(--ds-tilt-x,0deg)) rotateY(var(--ds-tilt-y,0deg)) translateZ(0);transform-style:preserve-3d;transition:transform .18s ease-out,box-shadow .35s,border-color .35s}
@@ -239,7 +232,6 @@ body[data-page="home"] .page-membership.is-visible .sentence-copy>span:nth-child
 .ds-sound-indicator{width:7px;height:7px;border-radius:50%;background:#777;box-shadow:0 0 0 3px #ffffff0b}
 .ds-sound-toggle[aria-pressed="true"] .ds-sound-indicator{background:#ff5962;box-shadow:0 0 12px #ef343c}
 @media(max-width:560px){.ds-sound-toggle{right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));padding:9px 11px;font-size:8px}}
-@media(prefers-reduced-motion:reduce){.ds-hero-orb{animation:none!important}.ds-search-particle{display:none!important}.ds-tilt-card{transform:none!important;transition:none!important}.cinema-backdrop,.cinema-content{translate:0 0!important}}
 
 
 /* Premium surface pass shared by every existing page */
@@ -257,3 +249,88 @@ body[data-page="home"] .page-membership.is-visible .sentence-copy>span:nth-child
 @media(max-width:700px){.topbar{backdrop-filter:blur(16px)}.primary-button{min-height:44px}}
 
 .ds-sound-toggle:focus-visible{outline:2px solid #ff9298;outline-offset:4px}
+
+
+/* DUBSPHERE — Liquid Glass + full-page dimensional depth pass.
+   CSS 3D perspective (not a heavyweight WebGL scene); no markup or API changes. */
+:root{
+ --ds-glass-bg:linear-gradient(135deg,rgba(255,255,255,.105),rgba(255,255,255,.025) 42%,rgba(239,52,60,.055));
+ --ds-glass-border:rgba(255,255,255,.16);
+ --ds-glass-highlight:rgba(255,255,255,.24);
+ --ds-glass-shadow:0 18px 54px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.13);
+ --ds-glass-blur:blur(24px) saturate(155%);
+}
+html{background:#08080b}
+body{background-color:transparent;transform-style:preserve-3d}
+#site-header,.topbar{
+ background:linear-gradient(135deg,rgba(28,24,29,.78),rgba(10,10,14,.62))!important;
+ border:1px solid var(--ds-glass-border)!important;
+ border-top-color:rgba(255,255,255,.22)!important;
+ box-shadow:0 12px 42px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.12)!important;
+ -webkit-backdrop-filter:var(--ds-glass-blur)!important;backdrop-filter:var(--ds-glass-blur)!important;
+}
+.topbar:after,.explore-search:after,.anime-card:after,.poster-card:after,.team-card:after,.episode-card:after,.schedule-card:after,.review-card:after,.price-card:after,.membership:after,.account-panel:after,.studio-panel:after,.detail-panel:after{
+ content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+ background:linear-gradient(125deg,rgba(255,255,255,.14),transparent 24%,transparent 68%,rgba(239,52,60,.09));
+ opacity:.65;mix-blend-mode:screen;
+}
+.anime-card,.poster-card,.team-card,.episode-card,.schedule-card,.review-card,.price-card,.membership,.account-panel,.studio-panel,.detail-panel,.home-welcome,.explore-endcap,.explore-tools-wrap,.watch-tools,.video-frame,.modal,.player-shell,.explore-masthead,.inner-page-heading,.discover-links a{
+ position:relative;isolation:isolate;overflow:hidden;
+ background:var(--ds-glass-bg)!important;
+ border:1px solid var(--ds-glass-border)!important;
+ box-shadow:var(--ds-glass-shadow)!important;
+ -webkit-backdrop-filter:var(--ds-glass-blur);backdrop-filter:var(--ds-glass-blur);
+ transform-style:preserve-3d;backface-visibility:hidden;
+}
+.anime-card,.poster-card,.team-card,.episode-card,.schedule-card,.review-card,.price-card,.membership,.account-panel,.studio-panel,.detail-panel,.home-welcome,.explore-endcap,.explore-tools-wrap,.watch-tools,.video-frame,.explore-masthead,.inner-page-heading{
+ border-radius:22px;
+}
+.anime-card:hover,.poster-card:hover,.team-card:hover,.episode-card:hover,.schedule-card:hover,.review-card:hover,.price-card:hover,.membership:hover,.account-panel:hover,.studio-panel:hover,.detail-panel:hover{
+ border-color:rgba(255,112,120,.42)!important;
+ box-shadow:0 28px 70px rgba(0,0,0,.5),0 0 34px rgba(239,52,60,.11),inset 0 1px 0 rgba(255,255,255,.2)!important;
+}
+button,.primary-button,.login-button,.subtle-button,.filter,.icon-button,.discover-links a,.text-link{
+ position:relative;isolation:isolate;overflow:hidden;
+ border:1px solid rgba(255,255,255,.17);
+ -webkit-backdrop-filter:blur(18px) saturate(150%);backdrop-filter:blur(18px) saturate(150%);
+ box-shadow:0 8px 24px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.14);
+}
+.primary-button,.login-button{box-shadow:0 12px 32px rgba(239,52,60,.2),inset 0 1px 0 rgba(255,255,255,.2)}
+input,textarea,select,.explore-search{
+ background:linear-gradient(135deg,rgba(255,255,255,.085),rgba(255,255,255,.025))!important;
+ border-color:rgba(255,255,255,.16)!important;
+ -webkit-backdrop-filter:blur(22px) saturate(150%);backdrop-filter:blur(22px) saturate(150%);
+}
+.explore-search{position:relative;isolation:isolate;overflow:visible;border-radius:18px;box-shadow:0 12px 38px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.13)}
+.cinema-hero{perspective:1400px;transform-style:preserve-3d}
+.cinema-content{transform:translate3d(var(--ds-copy-x,0px),var(--ds-copy-y,0px),42px);transform-style:preserve-3d;will-change:transform}
+.cinema-vertical{transform:translateZ(28px)}
+.cinema-backdrop{transform:translate3d(var(--ds-bg-x,0px),var(--ds-bg-y,0px),-55px) scale(1.04);transform-style:preserve-3d;will-change:transform}
+main{transform-style:preserve-3d}
+.ds-tilt-card{
+ transform:perspective(1250px) rotateX(var(--ds-tilt-x,0deg)) rotateY(var(--ds-tilt-y,0deg)) translateZ(0);
+ transform-style:preserve-3d;will-change:transform;
+ transition:transform .22s cubic-bezier(.2,.8,.2,1),box-shadow .35s,border-color .35s;
+}
+.ds-tilt-card.ds-tilt-active{transform:perspective(1250px) rotateX(var(--ds-tilt-x,0deg)) rotateY(var(--ds-tilt-y,0deg)) translateY(-4px) translateZ(16px)}
+.ds-tilt-card>*{transform:translateZ(9px)}
+.anime-card .poster,.poster-card .poster,.team-card .team-avatar,.team-card .team-photo{transform:translateZ(18px);transform-style:preserve-3d}
+.anime-card .poster img,.poster-card img,.team-card img{transform:translateZ(12px);backface-visibility:hidden}
+.hero-actions a,.top-actions>*{transform-style:preserve-3d}
+.ds-scroll-track{height:2px;background:transparent}
+.ds-scroll-progress{height:100%;background:linear-gradient(90deg,#7d1724,#ff626c,#ffd1d1);box-shadow:0 0 14px #ef343c99}
+.ds-sound-toggle{background:linear-gradient(135deg,rgba(42,32,39,.82),rgba(10,10,14,.72))!important;border-color:rgba(255,255,255,.2)!important;-webkit-backdrop-filter:blur(24px) saturate(160%);backdrop-filter:blur(24px) saturate(160%)}
+@media(hover:none){
+ .ds-tilt-card{transform:none!important;will-change:auto}
+ .ds-tilt-card>*{transform:none}
+ .cinema-content{transform:none}
+ .cinema-backdrop{transform:scale(1.025)}
+}
+@media(max-width:700px){
+ .topbar{border-radius:18px!important}
+ .anime-card,.poster-card,.team-card,.episode-card,.schedule-card,.review-card,.price-card,.membership,.account-panel,.studio-panel,.detail-panel,.home-welcome,.explore-endcap,.explore-tools-wrap,.watch-tools,.video-frame,.explore-masthead,.inner-page-heading{border-radius:17px}
+}
+@media(prefers-reduced-motion:reduce){
+ .ds-tilt-card,.ds-tilt-card.ds-tilt-active{transform:none!important}
+ .cinema-content,.cinema-backdrop{transform:none!important}
+}
