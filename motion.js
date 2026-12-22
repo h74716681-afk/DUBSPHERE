@@ -180,10 +180,9 @@
  function init(){
   mark(document);
   setupReveal();setupScrollProgress();setupHeroDepth();setupSearchParticles();setupSound();
-  if(mutationObserver)return;
-  if(main&&"MutationObserver" in window){
+  if(!mutationObserver&&"MutationObserver" in window){
    mutationObserver=new MutationObserver(records=>records.forEach(record=>record.addedNodes.forEach(node=>{if(node.nodeType===1)mark(node);})));
-   mutationObserver.observe(main,{childList:true,subtree:true});
+   mutationObserver.observe(document.body,{childList:true,subtree:true});
   }
  }
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init,{once:true});
