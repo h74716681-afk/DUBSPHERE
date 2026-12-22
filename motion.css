@@ -1,336 +1,139 @@
-/* DUBSPHERE motion system — lightweight, responsive, reduced-motion aware */
-:root{--motion-ease:cubic-bezier(.2,.75,.25,1);--motion-fast:220ms;--motion-slow:760ms}
-html{scroll-behavior:smooth}
-body{animation:ds-page-in .72s var(--motion-ease) both}
-@keyframes ds-page-in{from{opacity:0;filter:blur(5px)}to{opacity:1;filter:blur(0)}}
-body:before{content:"";position:fixed;inset:-35%;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 20% 20%,#ef343c13,transparent 35%),radial-gradient(ellipse at 80% 70%,#8c315015,transparent 32%);animation:ds-atmosphere 22s ease-in-out infinite alternate}
-@keyframes ds-atmosphere{0%{transform:translate3d(-2%,0,0) rotate(0deg)}100%{transform:translate3d(2%,-2%,0) rotate(5deg)}}
-.topbar{backdrop-filter:blur(16px);transition:background .35s,border-color .35s}
-.brand-mark{transition:transform .5s var(--motion-ease),box-shadow .4s}
-.brand:hover .brand-mark{transform:rotate(12deg) scale(1.08);box-shadow:0 0 24px #ef343c55}
-.desktop-nav a,.top-actions button,.login-button,.primary-button,.subtle-button,.text-link,.filter,.discover-links a,.home-welcome>a,.back-link{transition:color .25s,background .25s,border-color .25s,transform .25s var(--motion-ease),box-shadow .25s}
-.primary-button:hover,.login-button:hover{transform:translateY(-3px);box-shadow:0 12px 32px #ef343c45}
-.primary-button:active,.login-button:active{transform:translateY(0) scale(.97)}
-.hero,.cinema-hero{isolation:isolate}
-.hero-art,.cinema-backdrop{animation:ds-art-drift 18s ease-in-out infinite alternate}
-@keyframes ds-art-drift{from{transform:scale(1) translate3d(0,0,0)}to{transform:scale(1.045) translate3d(-1%,1%,0)}}
-.sun{animation:ds-sun-pulse 8s ease-in-out infinite alternate}
-@keyframes ds-sun-pulse{from{filter:saturate(.92);box-shadow:0 0 90px #e52d4428}to{filter:saturate(1.15);box-shadow:0 0 150px #e52d4450}}
-.hero-orbit{animation:ds-orbit 26s linear infinite}
-.orbit-two{animation-direction:reverse}
-@keyframes ds-orbit{to{rotate:360deg}}
-.hero-copy>*{animation:ds-copy-in .8s var(--motion-ease) both}
-.hero-copy>*:nth-child(2){animation-delay:.08s}.hero-copy>*:nth-child(3){animation-delay:.16s}.hero-copy>*:nth-child(4){animation-delay:.24s}.hero-copy>*:nth-child(5){animation-delay:.32s}
-@keyframes ds-copy-in{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:translateY(0)}}
-.reveal-ready [data-reveal]{opacity:0;transform:translateY(28px) scale(.99);transition:opacity .75s var(--motion-ease),transform .75s var(--motion-ease)}
-.reveal-ready [data-reveal].is-visible{opacity:1;transform:translateY(0) scale(1)}
-.anime-card,.poster-card,.team-card,.episode-card,.schedule-card,.review-card,.account-panel,.studio-panel,.detail-panel{transform:translateZ(0);transition:transform .42s var(--motion-ease),border-color .35s,box-shadow .35s}
-.anime-card:hover,.poster-card:hover,.team-card:hover,.episode-card:hover{transform:translateY(-7px) scale(1.012);box-shadow:0 18px 42px #0008}
-.poster,.poster-card,.team-avatar,.team-photo{overflow:hidden}
-.poster img,.poster-card img,.team-avatar img,.team-photo img{transition:transform .8s var(--motion-ease),filter .6s}
-.anime-card:hover .poster img,.poster-card:hover img,.team-card:hover img{transform:scale(1.07);filter:saturate(1.12)}
-.poster:after,.poster-card:after{transition:opacity .4s,transform .7s var(--motion-ease)}
-.anime-card:hover .poster:after,.poster-card:hover:after{transform:scale(1.08);opacity:.75}
-.filter:hover{transform:translateY(-2px)}
-.filter.active{box-shadow:0 5px 18px #ef343c22}
-.membership,.price-card,.access-strip,.home-welcome,.explore-endcap{transition:transform .45s var(--motion-ease),border-color .35s,box-shadow .35s}
-.membership:hover,.price-card:hover{border-color:#ef343c88;box-shadow:0 18px 55px #0005}
-.modal-backdrop,.player-backdrop{backdrop-filter:blur(0);transition:backdrop-filter .3s}
-.modal-backdrop.visible,.player-backdrop.open{backdrop-filter:blur(12px)}
-.modal,.player-shell{animation:ds-modal-in .42s var(--motion-ease) both}
-@keyframes ds-modal-in{from{opacity:0;transform:translateY(18px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
-.toast{transition:opacity .3s,transform .3s var(--motion-ease)}
-.search-panel{transform-origin:top;animation:ds-search-in .3s var(--motion-ease) both}
-@keyframes ds-search-in{from{opacity:0;transform:translateY(-9px)}to{opacity:1;transform:translateY(0)}}
-footer a:hover,.discover-links a:hover{color:#fff;transform:translateX(4px)}
-.page-leaving{animation:ds-page-out .22s ease-in both}
-@keyframes ds-page-out{to{opacity:0;transform:translateY(5px)}}
-@media(hover:none){.anime-card:hover,.poster-card:hover,.team-card:hover,.episode-card:hover,.membership:hover,.price-card:hover{transform:none;box-shadow:none}}
-@media(max-width:700px){.hero-art,.cinema-backdrop{animation-duration:28s}.anime-card:hover,.poster-card:hover{transform:none}.reveal-ready [data-reveal]{transform:translateY(18px)}}
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}body{animation:none!important}.reveal-ready [data-reveal]{opacity:1;transform:none}}
-
-/* Home: cinematic split-direction entrance. Keep hero artwork and backdrop still. */
-body[data-page="home"] .cinema-backdrop,
-body[data-page="home"] .cinema-bottom-glow{animation:none!important}
-@keyframes ds-home-from-left{0%{opacity:0;transform:translate3d(-64px,0,0);filter:blur(7px)}100%{opacity:1;transform:translate3d(0,0,0);filter:blur(0)}}
-@keyframes ds-home-from-right{0%{opacity:0;transform:translate3d(64px,0,0);filter:blur(7px)}100%{opacity:1;transform:translate3d(0,0,0);filter:blur(0)}}
-body[data-page="home"] .cinema-content>*{animation:ds-home-from-left .88s var(--motion-ease) both}
-body[data-page="home"] .cinema-content>*:nth-child(1){animation-delay:.08s}
-body[data-page="home"] .cinema-content>*:nth-child(2){animation-delay:.18s}
-body[data-page="home"] .cinema-content>*:nth-child(3){animation-delay:.28s}
-body[data-page="home"] .cinema-content>*:nth-child(4){animation-delay:.4s}
-body[data-page="home"] .cinema-content>*:nth-child(5){animation-delay:.52s}
-body[data-page="home"] .cinema-vertical{animation:ds-home-from-right .9s var(--motion-ease) .35s both}
-body[data-page="home"] .home-welcome[data-reveal],
-body[data-page="home"] .home-library[data-reveal]{transform:translate3d(-70px,0,0);filter:blur(5px)}
-body[data-page="home"] .home-welcome[data-reveal].is-visible,
-body[data-page="home"] .home-library[data-reveal].is-visible{transform:translate3d(0,0,0);filter:blur(0)}
-body[data-page="home"] .home-discover[data-reveal],
-body[data-page="home"] .page-about[data-reveal]{transform:translate3d(70px,0,0);filter:blur(5px)}
-body[data-page="home"] .home-discover[data-reveal].is-visible,
-body[data-page="home"] .page-about[data-reveal].is-visible{transform:translate3d(0,0,0);filter:blur(0)}
-body[data-page="home"] .home-library .anime-card[data-reveal]:nth-child(odd){transform:translate3d(-48px,0,0);filter:blur(4px)}
-body[data-page="home"] .home-library .anime-card[data-reveal]:nth-child(even){transform:translate3d(48px,0,0);filter:blur(4px)}
-body[data-page="home"] .home-library .anime-card[data-reveal].is-visible{transform:translate3d(0,0,0);filter:blur(0)}
-body[data-page="home"] .page-membership[data-reveal]{transform:translate3d(-58px,0,0);filter:blur(5px)}
-body[data-page="home"] .page-membership[data-reveal].is-visible{transform:translate3d(0,0,0);filter:blur(0)}
-body[data-page="home"] .price-card{animation:ds-home-from-right .9s var(--motion-ease) .25s both}
-body[data-page="home"] .home-welcome-mark{animation:ds-home-from-right .8s var(--motion-ease) .18s both}
-body[data-page="home"] .home-discover .discover-links a{animation:ds-home-from-right .72s var(--motion-ease) both}
-body[data-page="home"] .home-discover .discover-links a:nth-child(2){animation-delay:.12s}
-body[data-page="home"] .home-discover .discover-links a:nth-child(3){animation-delay:.24s}
-body[data-page="home"] .about-number{animation:ds-home-from-left .8s var(--motion-ease) .12s both}
-body[data-page="home"] .about-text{animation:ds-home-from-right .8s var(--motion-ease) .22s both}
-@media(max-width:700px){body[data-page="home"] .cinema-content>*{animation-duration:.72s}body[data-page="home"] .home-library .anime-card[data-reveal]:nth-child(n){transform:translate3d(0,24px,0);filter:blur(3px)}body[data-page="home"] .home-library .anime-card[data-reveal].is-visible{transform:translate3d(0,0,0);filter:blur(0)}}
-@media(prefers-reduced-motion:reduce){body[data-page="home"] .cinema-content>*,body[data-page="home"] .cinema-vertical,body[data-page="home"] .price-card,body[data-page="home"] .home-welcome-mark,body[data-page="home"] .home-discover .discover-links a,body[data-page="home"] .about-number,body[data-page="home"] .about-text{animation:none!important;opacity:1!important;filter:none!important;transform:none!important}}
-
-/* Homepage foreground layers: back-to-front, one after another. */
-body[data-page="home"] .cinema-content>*,
-body[data-page="home"] .cinema-vertical,
-body[data-page="home"] .home-welcome-mark,
-body[data-page="home"] .price-card,
-body[data-page="home"] .home-discover .discover-links a,
-body[data-page="home"] .about-number,
-body[data-page="home"] .about-text{animation:none}
-@keyframes ds-home-layer-in{0%{opacity:0;transform:translate3d(var(--layer-x,0),var(--layer-y,18px),0) scale(.985);filter:blur(5px)}100%{opacity:1;transform:translate3d(0,0,0) scale(1);filter:blur(0)}}
-/* Deepest hero content first, then each foreground text/button layer. */
-body[data-page="home"] .cinema-content>*{animation:ds-home-layer-in .72s var(--motion-ease) both}
-body[data-page="home"] .cinema-content>*:nth-child(1){--layer-x:-36px;animation-delay:.12s}
-body[data-page="home"] .cinema-content>*:nth-child(2){--layer-x:36px;animation-delay:.48s}
-body[data-page="home"] .cinema-content>*:nth-child(3){--layer-x:-36px;animation-delay:.84s}
-body[data-page="home"] .cinema-content>*:nth-child(4){--layer-x:36px;animation-delay:1.2s}
-body[data-page="home"] .cinema-content>*:nth-child(5){--layer-x:-36px;animation-delay:1.56s}
-body[data-page="home"] .cinema-vertical{--layer-x:42px;animation:ds-home-layer-in .72s var(--motion-ease) 1.92s both}
-body[data-page="home"] .home-welcome-mark{--layer-x:48px;animation:ds-home-layer-in .72s var(--motion-ease) .3s both}
-body[data-page="home"] .home-discover .discover-links a{--layer-x:48px;animation:ds-home-layer-in .72s var(--motion-ease) both}
-body[data-page="home"] .home-discover .discover-links a:nth-child(1){animation-delay:.35s}
-body[data-page="home"] .home-discover .discover-links a:nth-child(2){animation-delay:.7s}
-body[data-page="home"] .home-discover .discover-links a:nth-child(3){animation-delay:1.05s}
-body[data-page="home"] .price-card{--layer-x:52px;animation:ds-home-layer-in .82s var(--motion-ease) .42s both}
-body[data-page="home"] .about-number{--layer-x:-42px;animation:ds-home-layer-in .72s var(--motion-ease) .2s both}
-body[data-page="home"] .about-text{--layer-x:42px;animation:ds-home-layer-in .72s var(--motion-ease) .55s both}
-@media(prefers-reduced-motion:reduce){body[data-page="home"] .cinema-content>*,body[data-page="home"] .cinema-vertical,body[data-page="home"] .home-welcome-mark,body[data-page="home"] .price-card,body[data-page="home"] .home-discover .discover-links a,body[data-page="home"] .about-number,body[data-page="home"] .about-text{animation:none!important;opacity:1!important;filter:none!important;transform:none!important}}
-
-
-/* Homepage: animate the background atmosphere as separate depth layers. */
-body[data-page="home"] .cinema-hero{isolation:isolate}
-body[data-page="home"] .cinema-backdrop{z-index:-2;transform-origin:center;animation:ds-home-backdrop-drift 24s ease-in-out infinite alternate!important;will-change:transform,filter}
-body[data-page="home"] .cinema-hero:before,
-body[data-page="home"] .cinema-hero:after{content:"";position:absolute;inset:-12%;pointer-events:none;z-index:-1}
-body[data-page="home"] .cinema-hero:before{background:radial-gradient(ellipse at 76% 30%,#ef343c2c,transparent 38%),radial-gradient(ellipse at 20% 85%,#63233a35,transparent 42%);mix-blend-mode:screen;animation:ds-home-atmosphere 15s ease-in-out infinite alternate}
-body[data-page="home"] .cinema-hero:after{inset:0;background:linear-gradient(110deg,transparent 35%,#ffffff08 50%,transparent 65%);transform:translateX(-110%);animation:ds-home-light-sweep 12s ease-in-out 2s infinite}
-@keyframes ds-home-backdrop-drift{0%{transform:scale(1.02) translate3d(-1%,0,0);filter:saturate(.9) brightness(.88)}100%{transform:scale(1.12) translate3d(1.2%,-1%,0);filter:saturate(1.15) brightness(1.08)}}
-@keyframes ds-home-atmosphere{0%{transform:translate3d(-2%,1%,0) scale(.94);opacity:.45}100%{transform:translate3d(2%,-2%,0) scale(1.08);opacity:.95}}
-@keyframes ds-home-light-sweep{0%,55%{transform:translateX(-110%);opacity:0}65%{opacity:.8}88%,100%{transform:translateX(110%);opacity:0}}
-/* Headings and supporting copy reveal one sentence at a time. */
-body[data-page="home"] .sentence-stack{display:flex;flex-direction:column;align-items:flex-start}
-body[data-page="home"] .sentence-stack>span{display:block;opacity:0;animation:ds-home-sentence-in .72s var(--motion-ease) both}
-body[data-page="home"] .home-discover .sentence-stack>span:nth-child(1){animation-delay:.12s}
-body[data-page="home"] .home-discover .sentence-stack>span:nth-child(2){animation-delay:.62s}
-body[data-page="home"] .home-discover .sentence-copy>span:nth-child(1){animation-delay:1.12s}
-body[data-page="home"] .home-discover .sentence-copy>span:nth-child(2){animation-delay:1.42s}
-body[data-page="home"] .home-discover .sentence-copy>span:nth-child(3){animation-delay:1.72s}
-body[data-page="home"] .page-membership .sentence-stack>span:nth-child(1){animation-delay:.18s}
-body[data-page="home"] .page-membership .sentence-stack>span:nth-child(2){animation-delay:.68s}
-body[data-page="home"] .page-membership .sentence-copy>span:nth-child(1){animation-delay:1.18s}
-body[data-page="home"] .page-membership .sentence-copy>span:nth-child(2){animation-delay:1.55s}
-@keyframes ds-home-sentence-in{from{opacity:0;transform:translate3d(0,22px,0);filter:blur(5px)}to{opacity:1;transform:translate3d(0,0,0);filter:blur(0)}}
-@media(prefers-reduced-motion:reduce){body[data-page="home"] .cinema-backdrop,body[data-page="home"] .cinema-hero:before,body[data-page="home"] .cinema-hero:after,body[data-page="home"] .sentence-stack>span{animation:none!important;opacity:1!important;transform:none!important;filter:none!important}}
-
-
-/* DUBSPHERE 9.5 motion pass — coordinated motion across every page */
-:root{--ds-ease:cubic-bezier(.19,1,.22,1);--ds-ease-soft:cubic-bezier(.22,.68,0,1);--ds-duration:820ms}
-body{isolation:isolate}
-body:before{inset:-28%;background:radial-gradient(ellipse at 12% 18%,#ef343c1c,transparent 34%),radial-gradient(ellipse at 84% 28%,#7d29421b,transparent 31%),radial-gradient(ellipse at 56% 88%,#33214a18,transparent 36%);animation:ds-global-aurora 26s ease-in-out infinite alternate}
-body:after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.32;background:linear-gradient(115deg,transparent 0%,#ffffff03 43%,#ef343c0b 50%,transparent 57%);background-size:220% 100%;animation:ds-global-sheen 28s linear infinite}
-@keyframes ds-global-aurora{0%{transform:translate3d(-2%,1%,0) scale(.98) rotate(-2deg)}100%{transform:translate3d(2%,-2%,0) scale(1.05) rotate(2deg)}}
-@keyframes ds-global-sheen{0%{background-position:120% 0}100%{background-position:-120% 0}}
-/* Every page gets a quiet, staged entrance. */
-.topbar{animation:ds-header-enter .8s var(--ds-ease) both}
-.brand{animation:ds-brand-enter .85s var(--ds-ease) .08s both}
-.desktop-nav a{animation:ds-nav-enter .65s var(--ds-ease) both}
-.desktop-nav a:nth-child(1){animation-delay:.12s}.desktop-nav a:nth-child(2){animation-delay:.2s}.desktop-nav a:nth-child(3){animation-delay:.28s}.desktop-nav a:nth-child(4){animation-delay:.36s}
-.top-actions>*{animation:ds-nav-enter .65s var(--ds-ease) .3s both}
-@keyframes ds-header-enter{from{opacity:0;transform:translateY(-18px);backdrop-filter:blur(0)}to{opacity:1;transform:translateY(0);backdrop-filter:blur(16px)}}
-@keyframes ds-brand-enter{from{opacity:0;transform:translateX(-18px) scale(.96)}to{opacity:1;transform:translateX(0) scale(1)}}
-@keyframes ds-nav-enter{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:translateY(0)}}
-/* Scroll reveals: sections and cards enter once, not on every scroll. */
-.reveal-ready [data-reveal]{will-change:opacity,transform,filter;transition:opacity .85s var(--ds-ease),transform .85s var(--ds-ease),filter .85s var(--ds-ease);transition-delay:var(--reveal-delay,0ms)}
-.reveal-ready [data-reveal]:not(.is-visible){opacity:0;transform:translate3d(0,34px,0) scale(.99);filter:blur(5px)}
-.reveal-ready [data-reveal].is-visible{opacity:1;transform:translate3d(0,0,0) scale(1);filter:blur(0)}
-.reveal-ready main>section[data-reveal]:not(.is-visible){transform:translate3d(0,44px,0) scale(.99)}
-.reveal-ready .anime-card[data-reveal]:not(.is-visible),.reveal-ready .team-card[data-reveal]:not(.is-visible),.reveal-ready .episode-card[data-reveal]:not(.is-visible),.reveal-ready .schedule-card[data-reveal]:not(.is-visible),.reveal-ready .review-card[data-reveal]:not(.is-visible){transform:translate3d(0,26px,0) scale(.975)}
-/* Editorial pages use alternating sides for their major panels. */
-body[data-page="explore"] .explore-mast-copy,
-body[data-page="team"] .team-heading>*:nth-child(odd),
-body[data-page="account"] .inner-page-heading>*:nth-child(odd),
-body[data-page="studio"] .inner-page-heading>*:nth-child(odd){animation:ds-side-left .9s var(--ds-ease) both}
-body[data-page="explore"] .explore-counter,
-body[data-page="team"] .team-heading>*:nth-child(even),
-body[data-page="account"] .inner-page-heading>*:nth-child(even),
-body[data-page="studio"] .inner-page-heading>*:nth-child(even){animation:ds-side-right .9s var(--ds-ease) .16s both}
-@keyframes ds-side-left{from{opacity:0;transform:translateX(-38px);filter:blur(4px)}to{opacity:1;transform:translateX(0);filter:blur(0)}}
-@keyframes ds-side-right{from{opacity:0;transform:translateX(38px);filter:blur(4px)}to{opacity:1;transform:translateX(0);filter:blur(0)}}
-/* Cards, posters and avatars have restrained depth and image motion. */
-.anime-card,.poster-card,.team-card,.episode-card,.schedule-card,.review-card,.account-panel,.studio-panel,.detail-panel,.price-card{transform-style:preserve-3d;backface-visibility:hidden}
-.anime-card:hover,.poster-card:hover,.team-card:hover,.episode-card:hover,.schedule-card:hover,.review-card:hover{border-color:#ef343c66;box-shadow:0 20px 48px #0009}
-.team-avatar img,.team-photo img,.poster img,.poster-card img{will-change:transform}
-button,.primary-button,.login-button,.subtle-button,.filter,.icon-button{transition:transform .28s var(--ds-ease),box-shadow .3s,border-color .3s,background-color .3s,color .3s}
-button:active,.primary-button:active,.login-button:active{transform:scale(.965)}
-input,textarea,select{transition:border-color .25s,box-shadow .25s,background .25s}
-input:focus,textarea:focus,select:focus{box-shadow:0 0 0 3px #ef343c1b,0 8px 24px #0004}
-.back-link{transition:transform .25s var(--ds-ease),color .25s}.back-link:hover{transform:translateX(-5px)}
-/* Player and modal surfaces: no movement while video is playing. */
-.video-frame{animation:ds-frame-enter .9s var(--ds-ease) .12s both}
-@keyframes ds-frame-enter{from{opacity:0;transform:translateY(18px) scale(.992);filter:blur(4px)}to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
-.modal-backdrop.visible,.modal-backdrop.open{animation:ds-backdrop-in .28s ease both}
-@keyframes ds-backdrop-in{from{opacity:0}to{opacity:1}}
-.toast{animation:ds-toast-enter .35s var(--ds-ease) both}
-@keyframes ds-toast-enter{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
-/* Fine progress indicator, inserted by motion.js. */
-.ds-scroll-track{position:fixed;top:0;left:0;width:100%;height:2px;z-index:1002;pointer-events:none;background:transparent}
-.ds-scroll-progress{height:100%;width:0;background:linear-gradient(90deg,#8c2029,#ef343c,#ff9a9f);box-shadow:0 0 12px #ef343c88;transform-origin:left center}
-.ds-scroll-track.is-scrolling .ds-scroll-progress{transition:width .08s linear}
-/* Home background has several independently moving depth layers. */
-body[data-page="home"] .cinema-backdrop{animation:ds-home-backdrop-drift 30s ease-in-out infinite alternate!important}
-body[data-page="home"] .cinema-hero:before{animation:ds-home-atmosphere 18s ease-in-out infinite alternate}
-body[data-page="home"] .cinema-hero:after{animation:ds-home-light-sweep 16s ease-in-out 2s infinite}
-body[data-page="home"] .sentence-stack>span{animation-play-state:paused}
-body[data-page="home"] .home-discover.is-visible .sentence-stack>span,
-body[data-page="home"] .page-membership.is-visible .sentence-stack>span{animation-play-state:running}
-body[data-page="home"] .home-discover.is-visible .sentence-copy>span:nth-child(1){animation-delay:1.12s}
-body[data-page="home"] .home-discover.is-visible .sentence-copy>span:nth-child(2){animation-delay:1.52s}
-body[data-page="home"] .home-discover.is-visible .sentence-copy>span:nth-child(3){animation-delay:1.92s}
-body[data-page="home"] .page-membership.is-visible .sentence-copy>span:nth-child(1){animation-delay:1.18s}
-body[data-page="home"] .page-membership.is-visible .sentence-copy>span:nth-child(2){animation-delay:1.58s}
-@media(hover:hover) and (pointer:fine){.anime-card:hover,.poster-card:hover,.team-card:hover,.episode-card:hover,.schedule-card:hover,.review-card:hover{transform:translateY(-7px) scale(1.012)}}
-@media(max-width:700px){body:before{inset:-18%;animation-duration:34s}.ds-scroll-track{height:2px}.topbar{animation-duration:.55s}.desktop-nav a{animation:none}.reveal-ready [data-reveal]:not(.is-visible){transform:translate3d(0,22px,0) scale(.995);filter:blur(3px)}.video-frame{animation-duration:.65s}}
-@media(prefers-reduced-motion:reduce){body:before,body:after,.topbar,.brand,.desktop-nav a,.top-actions>*,.video-frame{animation:none!important}.reveal-ready [data-reveal],.reveal-ready [data-reveal]:not(.is-visible),.reveal-ready [data-reveal].is-visible{opacity:1!important;transform:none!important;filter:none!important;transition:none!important}.ds-scroll-track{display:none!important}}
-
-
-/* DUBSPHERE cinematic depth layer — frontend-only enhancement */
-.cinema-hero{perspective:1500px;transform-style:preserve-3d}
-.cinema-backdrop{translate:var(--ds-bg-x,0px) var(--ds-bg-y,0px);will-change:transform,translate}
-.cinema-content{transform-style:preserve-3d;translate:var(--ds-copy-x,0px) var(--ds-copy-y,0px)}
-/* Pointer-driven 3D depth is enabled only on fine pointers. */
-@media(hover:hover) and (pointer:fine){
- .ds-tilt-card{transform:perspective(1100px) rotateX(var(--ds-tilt-x,0deg)) rotateY(var(--ds-tilt-y,0deg)) translateZ(0);transform-style:preserve-3d;transition:transform .18s ease-out,box-shadow .35s,border-color .35s}
- .ds-tilt-card.ds-tilt-active{transform:perspective(1100px) rotateX(var(--ds-tilt-x,0deg)) rotateY(var(--ds-tilt-y,0deg)) translateY(-3px);box-shadow:0 24px 60px #0009,0 0 0 1px #ef343c24}
- 
-}
-/* Search input emits a short particle burst for each newly typed character. */
-.explore-search.ds-search-shell{position:relative;isolation:isolate;overflow:visible;transition:border-color .28s,box-shadow .28s,transform .28s}
-.explore-search.ds-search-shell:focus-within{border-color:#ef5962;box-shadow:0 0 0 1px #ef343c33,0 0 34px #ef343c18}
-.ds-search-particle-layer{position:absolute;inset:0;z-index:4;overflow:visible;pointer-events:none}
-.ds-search-particle{position:absolute;width:4px;height:4px;border-radius:50%;background:#ff9da2;box-shadow:0 0 8px 2px #ef343caa;pointer-events:none;animation:ds-search-particle .62s cubic-bezier(.16,.8,.28,1) forwards}
-.ds-search-particle:nth-child(3n){width:3px;height:3px;background:#fff;box-shadow:0 0 9px 2px #fff9}
-@keyframes ds-search-particle{0%{opacity:0;transform:translate3d(0,0,0) scale(.25)}12%{opacity:1}100%{opacity:0;transform:translate3d(var(--ds-px),var(--ds-py),0) scale(0) rotate(110deg)}}
-.explore-search input:focus{box-shadow:none}
-.ds-sound-toggle{position:fixed;right:22px;bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:1001;display:inline-flex;align-items:center;gap:9px;padding:10px 13px;border:1px solid #ffffff25;border-radius:999px;background:linear-gradient(135deg,#1c1519eF,#09090beF);color:#f5e9eb;font:700 9px var(--body);letter-spacing:.14em;backdrop-filter:blur(16px);box-shadow:0 8px 28px #0008;cursor:pointer;transition:transform .25s,border-color .25s,box-shadow .25s}
-.ds-sound-toggle:hover{transform:translateY(-3px);border-color:#ef5962;box-shadow:0 10px 34px #ef343c24}
-.ds-sound-toggle[aria-pressed="true"]{border-color:#ef5962;color:#ffb3b7}
-.ds-sound-indicator{width:7px;height:7px;border-radius:50%;background:#777;box-shadow:0 0 0 3px #ffffff0b}
-.ds-sound-toggle[aria-pressed="true"] .ds-sound-indicator{background:#ff5962;box-shadow:0 0 12px #ef343c}
-@media(max-width:560px){.ds-sound-toggle{right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));padding:9px 11px;font-size:8px}}
-
-
-/* Premium surface pass shared by every existing page */
-.topbar{background:linear-gradient(180deg,#111014f5,#09090bea);backdrop-filter:blur(22px) saturate(135%);border-bottom-color:#ffffff16;box-shadow:0 12px 38px #0004}
-.brand-mark{border-radius:9px;background:linear-gradient(145deg,#ef343c14,#09090b);box-shadow:inset 0 0 18px #ef343c12,0 0 22px #ef343c14}
-.primary-button,.login-button{border-radius:8px;letter-spacing:.045em}
-.primary-button{background:linear-gradient(125deg,#ff5159,#d91f2b 72%,#a91424);box-shadow:0 10px 32px #ef343c32,inset 0 1px #ffffff35}
-.primary-button:hover{background:linear-gradient(125deg,#ff6870,#ed2935 72%,#b71929);box-shadow:0 14px 38px #ef343c4a}
-.explore-search{border-radius:14px;background:linear-gradient(145deg,#171318ed,#0e0d11ed);backdrop-filter:blur(18px);box-shadow:inset 0 1px #ffffff0a,0 14px 34px #0004}
-.poster-card,.poster{border-radius:12px}
-.anime-card{border-radius:14px}
-.section-heading h2,.inner-page-heading h1,.cinema-content h1{ text-shadow:0 10px 36px #0008}
-.filter{backdrop-filter:blur(10px);background:#ffffff05}
-.filter.active{box-shadow:0 7px 24px #ef343c2d,inset 0 1px #ffffff45}
-@media(max-width:700px){.topbar{backdrop-filter:blur(16px)}.primary-button{min-height:44px}}
-
-.ds-sound-toggle:focus-visible{outline:2px solid #ff9298;outline-offset:4px}
-
-
-/* DUBSPHERE — Liquid Glass + full-page dimensional depth pass.
-   CSS 3D perspective (not a heavyweight WebGL scene); no markup or API changes. */
+/* DUBSPHERE cinematic motion system — stable on Safari, iPhone and iPad.
+   Keep layout, content, auth, player and backend styles in styles.css. */
 :root{
- --ds-glass-bg:linear-gradient(135deg,rgba(255,255,255,.105),rgba(255,255,255,.025) 42%,rgba(239,52,60,.055));
- --ds-glass-border:rgba(255,255,255,.16);
- --ds-glass-highlight:rgba(255,255,255,.24);
- --ds-glass-shadow:0 18px 54px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.13);
- --ds-glass-blur:blur(24px) saturate(155%);
+  --ds-ease:cubic-bezier(.2,.72,.2,1);
+  --ds-glass:rgba(24,20,25,.72);
+  --ds-glass-soft:rgba(255,255,255,.045);
+  --ds-glass-line:rgba(255,255,255,.14);
+  --ds-red:#ef343c;
 }
-html{background:#08080b}
-body{background-color:transparent;transform-style:preserve-3d}
-#site-header,.topbar{
- background:linear-gradient(135deg,rgba(28,24,29,.78),rgba(10,10,14,.62))!important;
- border:1px solid var(--ds-glass-border)!important;
- border-top-color:rgba(255,255,255,.22)!important;
- box-shadow:0 12px 42px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.12)!important;
- -webkit-backdrop-filter:var(--ds-glass-blur)!important;backdrop-filter:var(--ds-glass-blur)!important;
+html{scroll-behavior:smooth;background:#09090b}
+body{animation:ds-page-in .55s var(--ds-ease) both}
+@keyframes ds-page-in{from{opacity:.82}to{opacity:1}}
+body:before{
+ content:"";position:fixed;inset:-22%;z-index:-1;pointer-events:none;
+ background:radial-gradient(ellipse at 12% 18%,#ef343c18,transparent 34%),
+ radial-gradient(ellipse at 84% 28%,#7d29421a,transparent 31%),
+ radial-gradient(ellipse at 56% 88%,#33214a16,transparent 36%);
+ animation:ds-ambient 34s ease-in-out infinite alternate;
 }
-.topbar:after,.explore-search:after,.anime-card:after,.poster-card:after,.team-card:after,.episode-card:after,.schedule-card:after,.review-card:after,.price-card:after,.membership:after,.account-panel:after,.studio-panel:after,.detail-panel:after{
- content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
- background:linear-gradient(125deg,rgba(255,255,255,.14),transparent 24%,transparent 68%,rgba(239,52,60,.09));
- opacity:.65;mix-blend-mode:screen;
+@keyframes ds-ambient{to{transform:translate3d(1.5%,-1%,0) scale(1.025)}}
+
+/* One reveal system only. No filters or transform animation on interactive controls. */
+.reveal-ready [data-reveal]{
+ opacity:0;transform:translate3d(0,22px,0);
+ transition:opacity .65s var(--ds-ease),transform .65s var(--ds-ease);
+ transition-delay:var(--reveal-delay,0ms);
 }
-.anime-card,.poster-card,.team-card,.episode-card,.schedule-card,.review-card,.price-card,.membership,.account-panel,.studio-panel,.detail-panel,.home-welcome,.explore-endcap,.explore-tools-wrap,.watch-tools,.video-frame,.modal,.player-shell,.explore-masthead,.inner-page-heading,.discover-links a{
- position:relative;isolation:isolate;overflow:hidden;
- background:var(--ds-glass-bg)!important;
- border:1px solid var(--ds-glass-border)!important;
- box-shadow:var(--ds-glass-shadow)!important;
- -webkit-backdrop-filter:var(--ds-glass-blur);backdrop-filter:var(--ds-glass-blur);
- transform-style:preserve-3d;backface-visibility:hidden;
+.reveal-ready [data-reveal].is-visible{opacity:1;transform:none}
+.reveal-ready [data-reveal].ds-reveal-skip{opacity:1;transform:none;transition:none}
+
+/* Calm layered hero depth. The art itself stays stable; no floating orb/planet. */
+.cinema-hero{isolation:isolate;perspective:1200px}
+.cinema-backdrop{transform:scale(1.035);transform-origin:center;animation:ds-backdrop 28s ease-in-out infinite alternate}
+@keyframes ds-backdrop{to{transform:scale(1.09) translate3d(-.5%,.4%,0)}}
+.cinema-hero:before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:linear-gradient(90deg,rgba(7,7,10,.45),transparent 70%),radial-gradient(ellipse at 78% 32%,#ef343c20,transparent 42%)}
+.cinema-content{position:relative;z-index:1;transform:translateZ(24px)}
+.cinema-vertical{transform:translateZ(14px)}
+
+/* Glass is applied to large surfaces only, not every nested child. */
+.topbar,.explore-search,.anime-card,.poster-card,.team-card,.episode-card,
+.schedule-card,.review-card,.price-card,.membership,.account-panel,.studio-panel,
+.detail-panel,.home-welcome,.explore-endcap,.explore-tools-wrap,.watch-tools,
+.video-frame,.modal,.player-shell{
+ border:1px solid var(--ds-glass-line);
+ background:linear-gradient(145deg,rgba(255,255,255,.075),rgba(255,255,255,.018) 58%,rgba(239,52,60,.035));
+ box-shadow:0 14px 42px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.10);
 }
-.anime-card,.poster-card,.team-card,.episode-card,.schedule-card,.review-card,.price-card,.membership,.account-panel,.studio-panel,.detail-panel,.home-welcome,.explore-endcap,.explore-tools-wrap,.watch-tools,.video-frame,.explore-masthead,.inner-page-heading{
- border-radius:22px;
+.topbar{
+ -webkit-backdrop-filter:blur(18px) saturate(135%);
+ backdrop-filter:blur(18px) saturate(135%);
 }
-.anime-card:hover,.poster-card:hover,.team-card:hover,.episode-card:hover,.schedule-card:hover,.review-card:hover,.price-card:hover,.membership:hover,.account-panel:hover,.studio-panel:hover,.detail-panel:hover{
- border-color:rgba(255,112,120,.42)!important;
- box-shadow:0 28px 70px rgba(0,0,0,.5),0 0 34px rgba(239,52,60,.11),inset 0 1px 0 rgba(255,255,255,.2)!important;
+.explore-search,.modal,.player-shell{
+ -webkit-backdrop-filter:blur(20px) saturate(140%);
+ backdrop-filter:blur(20px) saturate(140%);
 }
-button,.primary-button,.login-button,.subtle-button,.filter,.icon-button,.discover-links a,.text-link{
- position:relative;isolation:isolate;overflow:hidden;
- border:1px solid rgba(255,255,255,.17);
- -webkit-backdrop-filter:blur(18px) saturate(150%);backdrop-filter:blur(18px) saturate(150%);
- box-shadow:0 8px 24px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.14);
+.anime-card,.poster-card,.team-card,.episode-card,.schedule-card,.review-card,
+.price-card,.membership,.account-panel,.studio-panel,.detail-panel,
+.home-welcome,.explore-endcap,.explore-tools-wrap,.watch-tools,.video-frame{
+ position:relative;isolation:isolate;
 }
-.primary-button,.login-button{box-shadow:0 12px 32px rgba(239,52,60,.2),inset 0 1px 0 rgba(255,255,255,.2)}
-input,textarea,select,.explore-search{
- background:linear-gradient(135deg,rgba(255,255,255,.085),rgba(255,255,255,.025))!important;
- border-color:rgba(255,255,255,.16)!important;
- -webkit-backdrop-filter:blur(22px) saturate(150%);backdrop-filter:blur(22px) saturate(150%);
+.anime-card,.poster-card,.team-card,.episode-card,.schedule-card,.review-card,
+.price-card,.membership,.account-panel,.studio-panel,.detail-panel{
+ transition:transform .35s var(--ds-ease),border-color .3s,box-shadow .35s;
 }
-.explore-search{position:relative;isolation:isolate;overflow:visible;border-radius:18px;box-shadow:0 12px 38px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.13)}
-.cinema-hero{perspective:1400px;transform-style:preserve-3d}
-.cinema-content{transform:translate3d(var(--ds-copy-x,0px),var(--ds-copy-y,0px),42px);transform-style:preserve-3d;will-change:transform}
-.cinema-vertical{transform:translateZ(28px)}
-.cinema-backdrop{transform:translate3d(var(--ds-bg-x,0px),var(--ds-bg-y,0px),-55px) scale(1.04);transform-style:preserve-3d;will-change:transform}
-main{transform-style:preserve-3d}
-.ds-tilt-card{
- transform:perspective(1250px) rotateX(var(--ds-tilt-x,0deg)) rotateY(var(--ds-tilt-y,0deg)) translateZ(0);
- transform-style:preserve-3d;will-change:transform;
- transition:transform .22s cubic-bezier(.2,.8,.2,1),box-shadow .35s,border-color .35s;
+@media(hover:hover) and (pointer:fine){
+ .anime-card:hover,.poster-card:hover,.team-card:hover,.episode-card:hover,
+ .schedule-card:hover,.review-card:hover,.price-card:hover,.membership:hover,
+ .account-panel:hover,.studio-panel:hover,.detail-panel:hover{
+  transform:perspective(900px) translateY(-5px) rotateX(.6deg);
+  border-color:rgba(255,105,114,.38);
+  box-shadow:0 24px 54px rgba(0,0,0,.42),0 0 26px rgba(239,52,60,.09),inset 0 1px rgba(255,255,255,.16);
+ }
 }
-.ds-tilt-card.ds-tilt-active{transform:perspective(1250px) rotateX(var(--ds-tilt-x,0deg)) rotateY(var(--ds-tilt-y,0deg)) translateY(-4px) translateZ(16px)}
-.ds-tilt-card>*{transform:translateZ(9px)}
-.anime-card .poster,.poster-card .poster,.team-card .team-avatar,.team-card .team-photo{transform:translateZ(18px);transform-style:preserve-3d}
-.anime-card .poster img,.poster-card img,.team-card img{transform:translateZ(12px);backface-visibility:hidden}
-.hero-actions a,.top-actions>*{transform-style:preserve-3d}
-.ds-scroll-track{height:2px;background:transparent}
-.ds-scroll-progress{height:100%;background:linear-gradient(90deg,#7d1724,#ff626c,#ffd1d1);box-shadow:0 0 14px #ef343c99}
-.ds-sound-toggle{background:linear-gradient(135deg,rgba(42,32,39,.82),rgba(10,10,14,.72))!important;border-color:rgba(255,255,255,.2)!important;-webkit-backdrop-filter:blur(24px) saturate(160%);backdrop-filter:blur(24px) saturate(160%)}
-@media(hover:none){
- .ds-tilt-card{transform:none!important;will-change:auto}
- .ds-tilt-card>*{transform:none}
- .cinema-content{transform:none}
- .cinema-backdrop{transform:scale(1.025)}
+.poster,.poster-card,.team-avatar,.team-photo{overflow:hidden}
+.poster img,.poster-card img,.team-avatar img,.team-photo img{
+ transition:transform .65s var(--ds-ease),filter .5s;
+ backface-visibility:hidden;
 }
-@media(max-width:700px){
- .topbar{border-radius:18px!important}
- .anime-card,.poster-card,.team-card,.episode-card,.schedule-card,.review-card,.price-card,.membership,.account-panel,.studio-panel,.detail-panel,.home-welcome,.explore-endcap,.explore-tools-wrap,.watch-tools,.video-frame,.explore-masthead,.inner-page-heading{border-radius:17px}
+@media(hover:hover) and (pointer:fine){
+ .anime-card:hover .poster img,.poster-card:hover img,.team-card:hover img{transform:scale(1.045);filter:saturate(1.08)}
 }
+
+/* Glass controls. Avoid blanket button selectors so native/player controls remain untouched. */
+.primary-button,.login-button,.subtle-button,.filter,.icon-button,.text-link,.discover-links a{
+ transition:transform .24s var(--ds-ease),box-shadow .25s,border-color .25s,background .25s;
+}
+.primary-button,.login-button{
+ box-shadow:0 9px 26px rgba(239,52,60,.22),inset 0 1px rgba(255,255,255,.22);
+}
+@media(hover:hover) and (pointer:fine){
+ .primary-button:hover,.login-button:hover{transform:translateY(-2px);box-shadow:0 14px 34px rgba(239,52,60,.3),inset 0 1px rgba(255,255,255,.25)}
+ .filter:hover,.subtle-button:hover{transform:translateY(-1px)}
+}
+.primary-button:active,.login-button:active{transform:scale(.98)}
+input,textarea,select{transition:border-color .22s,box-shadow .22s,background-color .22s}
+input:focus,textarea:focus,select:focus{box-shadow:0 0 0 3px rgba(239,52,60,.14)}
+.explore-search:focus-within{border-color:rgba(255,105,114,.65);box-shadow:0 0 0 1px rgba(239,52,60,.2),0 12px 34px rgba(0,0,0,.25)}
+.explore-search input:focus{box-shadow:none}
+
+/* Search particles are decorative and never intercept typing or selection. */
+.explore-search.ds-search-shell{position:relative;isolation:isolate;overflow:visible}
+.ds-search-particle-layer{position:absolute;inset:0;z-index:5;overflow:visible;pointer-events:none}
+.ds-search-particle{position:absolute;width:3px;height:3px;border-radius:50%;background:#ff9da2;box-shadow:0 0 8px 2px #ef343caa;animation:ds-particle .48s ease-out forwards;pointer-events:none}
+.ds-search-particle:nth-child(3n){background:#fff;box-shadow:0 0 8px #fff9}
+@keyframes ds-particle{0%{opacity:0;transform:translate3d(0,0,0) scale(.4)}15%{opacity:1}100%{opacity:0;transform:translate3d(var(--ds-px),var(--ds-py),0) scale(0)}}
+
+/* Dialogs and video are deliberately not tilted or continuously animated. */
+.modal-backdrop,.player-backdrop{transition:backdrop-filter .25s}
+.modal-backdrop.visible,.player-backdrop.open{-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.modal{animation:ds-modal-in .28s var(--ds-ease) both}
+@keyframes ds-modal-in{from{opacity:0;transform:translateY(9px) scale(.99)}to{opacity:1;transform:none}}
+.video-frame{animation:ds-frame-in .45s var(--ds-ease) both}
+@keyframes ds-frame-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.toast{animation:ds-toast-in .25s var(--ds-ease) both}
+@keyframes ds-toast-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* Scroll progress and sound switch. */
+.ds-scroll-track{position:fixed;top:0;left:0;width:100%;height:2px;z-index:1002;pointer-events:none}
+.ds-scroll-progress{height:100%;width:0;background:linear-gradient(90deg,#8c2029,#ef343c,#ff9a9f);box-shadow:0 0 12px #ef343c88}
+.ds-sound-toggle{
+ position:fixed;right:18px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:1001;
+ display:inline-flex;align-items:center;gap:8px;padding:10px 12px;
+ border:1px solid rgba(255,255,255,.18);border-radius:999px;
+ background:rgba(19,16,20,.86);color:#f5e9eb;font:700 9px var(--body,sans-serif);
+ letter-spacing:.12em;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
+ box-shadow:0 8px 24px rgba(0,0,0,.35);cursor:pointer;
+}
+.ds-sound-toggle[aria-pressed="true"]{border-color:#ef5962;color:#ffb3b7}
+.ds-sound-indicator{width:7px;height:7px;border-radius:50%;background:#777}
+.ds-sound-toggle[aria-pressed="true"] .ds-sound-indicator{background:#ff5962;box-shadow:0 0 10px #ef343c}
+.ds-sound-toggle:focus-visible{outline:2px solid #ff9298;outline-offset:3px}
+@media(max-width:600px){.ds-sound-toggle{right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));padding:9px 10px}}
+@media(hover:none){.anime-card:hover,.poster-card:hover,.team-card:hover,.episode-card:hover{transform:none}}
 @media(prefers-reduced-motion:reduce){
- .ds-tilt-card,.ds-tilt-card.ds-tilt-active{transform:none!important}
- .cinema-content,.cinema-backdrop{transform:none!important}
+ *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+ body{animation:none!important}
+ .reveal-ready [data-reveal],.reveal-ready [data-reveal].is-visible{opacity:1!important;transform:none!important}
+ .cinema-backdrop{animation:none!important;transform:none!important}
 }
