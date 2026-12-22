@@ -35,7 +35,7 @@
 - [ ] Add responsive and reduced-motion fallbacks.
 
 ## Task 2: Upgrade the motion controller
-- [ ] Add GSAP/ScrollTrigger progressive enhancement and native fallback.
+- [ ] Add IntersectionObserver-based scroll reveals with CSS transform/opacity motion (GSAP CDN is blocked by the existing CSP; do not weaken security headers).
 - [ ] Add pointer-following glare and tilt via CSS custom properties.
 - [ ] Bind dynamically inserted cards safely.
 - [ ] Preserve hero parallax, search particles, sound toggle, and scroll progress.
