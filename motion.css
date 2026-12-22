@@ -222,7 +222,7 @@ body[data-page="home"] .page-membership.is-visible .sentence-copy>span:nth-child
 /* Pointer-driven 3D depth is enabled only on fine pointers. */
 @media(hover:hover) and (pointer:fine){
  .ds-tilt-card{transform:perspective(1100px) rotateX(var(--ds-tilt-x,0deg)) rotateY(var(--ds-tilt-y,0deg)) translateZ(0);transform-style:preserve-3d;transition:transform .18s ease-out,box-shadow .35s,border-color .35s}
- .ds-tilt-card.ds-tilt-active{box-shadow:0 24px 60px #0009,0 0 0 1px #ef343c24}
+ .ds-tilt-card.ds-tilt-active{transform:perspective(1100px) rotateX(var(--ds-tilt-x,0deg)) rotateY(var(--ds-tilt-y,0deg)) translateY(-3px);box-shadow:0 24px 60px #0009,0 0 0 1px #ef343c24}
  
 }
 /* Search input emits a short particle burst for each newly typed character. */
@@ -255,3 +255,5 @@ body[data-page="home"] .page-membership.is-visible .sentence-copy>span:nth-child
 .filter{backdrop-filter:blur(10px);background:#ffffff05}
 .filter.active{box-shadow:0 7px 24px #ef343c2d,inset 0 1px #ffffff45}
 @media(max-width:700px){.topbar{backdrop-filter:blur(16px)}.primary-button{min-height:44px}}
+
+.ds-sound-toggle:focus-visible{outline:2px solid #ff9298;outline-offset:4px}
