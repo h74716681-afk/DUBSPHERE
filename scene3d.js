@@ -76,7 +76,7 @@
     "  color+=vec3(0.92,0.10,0.16)*rim*(0.35+secondary*0.8)+vec3(0.12,0.015,0.03)*secondary;",
     "  color=mix(color,background(uv),smoothstep(2.0,6.1,travel)*0.72);",
     " }",
-    " float vignette=smoothstep(1.55,0.18,length(uv*vec2(0.55,0.72)));",
+    " float vignette=1.0-smoothstep(0.18,1.55,length(uv*vec2(0.55,0.72)));",
     " gl_FragColor=vec4(color*(0.68+vignette*0.32),1.0);",
     "}"
   ].join("\n");
