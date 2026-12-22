@@ -1,8 +1,8 @@
-name: DUBSPHERE Liquid World
+name: DUBSPHERE Liquid Glass
 on:
   pull_request:
     paths:
-      - "scene3d.js"
+      - "liquid-glass.js"
       - "liquid-world.css"
       - "tests/liquid-world-smoke.test.js"
       - "*.html"
@@ -10,14 +10,14 @@ on:
   push:
     branches: ["main"]
     paths:
-      - "scene3d.js"
+      - "liquid-glass.js"
       - "liquid-world.css"
       - "tests/liquid-world-smoke.test.js"
       - "*.html"
       - "package.json"
 
 jobs:
-  liquid-world:
+  liquid-glass:
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -27,6 +27,6 @@ jobs:
         with:
           node-version: "20"
       - name: Check JavaScript syntax
-        run: node --check scene3d.js
-      - name: Run liquid world smoke tests
+        run: node --check liquid-glass.js
+      - name: Run Liquid Glass smoke tests
         run: npm run test:liquid-world
