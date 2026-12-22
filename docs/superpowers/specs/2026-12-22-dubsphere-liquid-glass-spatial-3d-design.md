@@ -25,7 +25,7 @@ Make the existing multi-page DUBSPHERE interface visibly feel like a premium, ci
 Deep charcoal and black surfaces with DUBSPHERE crimson accents. Floating glass navigation and dialogs use translucent material, blur, inner highlights, and luminous edge reflections. Content cards use layered bevels and perspective depth without blurring every poster or scrolling image. Hero art gets restrained parallax; no decorative sphere.
 
 ## Motion and interaction
-Use GSAP/ScrollTrigger when available for scroll choreography, with a native IntersectionObserver fallback if the CDN is unavailable. Pointer tilt is limited to fine-pointer devices, uses CSS custom properties rather than competing inline transforms, and is disabled for reduced motion. Touch devices get depth cues and press states, not hover tilt.
+Use native IntersectionObserver and CSS transforms for scroll choreography. The existing server Content Security Policy permits scripts only from self and Google's sign-in origin; a third-party GSAP CDN would be blocked. Do not weaken the CSP or touch backend configuration for a decorative effect. Pointer tilt is limited to fine-pointer devices, uses CSS custom properties rather than competing inline transforms, and is disabled for reduced motion. Touch devices get depth cues and press states, not hover tilt.
 
 ## Constraints
 - Only frontend motion/style assets and page presentation are in scope.
