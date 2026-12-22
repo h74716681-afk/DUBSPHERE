@@ -1,136 +1,165 @@
-/* DUBSPHERE cinematic motion system — stable on Safari, iPhone and iPad.
-   Keep layout, content, auth, player and backend styles in styles.css. */
+/* DUBSPHERE — Liquid Glass / Spatial 3D system.
+   Presentation-only layer. Keep product layout and application behavior in styles.css/pages.js. */
 :root{
   --ds-ease:cubic-bezier(.2,.72,.2,1);
-  --ds-glass:rgba(24,20,25,.72);
-  --ds-glass-soft:rgba(255,255,255,.045);
-  --ds-glass-line:rgba(255,255,255,.14);
+  --ds-spring:cubic-bezier(.18,.82,.22,1);
   --ds-red:#ef343c;
+  --ds-glass:rgba(22,19,25,.62);
+  --ds-glass-deep:rgba(13,12,16,.78);
+  --ds-glass-line:rgba(255,255,255,.17);
+  --ds-glass-highlight:rgba(255,255,255,.24);
+  --ds-depth-shadow:0 22px 56px rgba(0,0,0,.38),0 2px 8px rgba(0,0,0,.24);
 }
 html{scroll-behavior:smooth;background:#09090b}
-body{animation:ds-page-in .55s var(--ds-ease) both}
+body{position:relative;isolation:isolate;overflow-x:clip;background:
+ radial-gradient(ellipse at 14% 8%,rgba(239,52,60,.075),transparent 34%),
+ radial-gradient(ellipse at 88% 42%,rgba(91,30,54,.08),transparent 35%),#09090b;
+ animation:ds-page-in .55s var(--ds-ease) both}
 @keyframes ds-page-in{from{opacity:.82}to{opacity:1}}
-body:before{
- content:"";position:fixed;inset:-22%;z-index:-1;pointer-events:none;
- background:radial-gradient(ellipse at 12% 18%,#ef343c18,transparent 34%),
- radial-gradient(ellipse at 84% 28%,#7d29421a,transparent 31%),
- radial-gradient(ellipse at 56% 88%,#33214a16,transparent 36%);
- animation:ds-ambient 34s ease-in-out infinite alternate;
-}
+body:before{content:"";position:fixed;inset:-24%;z-index:-1;pointer-events:none;
+ background:radial-gradient(ellipse at 12% 18%,rgba(239,52,60,.09),transparent 34%),
+ radial-gradient(ellipse at 84% 28%,rgba(125,41,66,.08),transparent 31%),
+ radial-gradient(ellipse at 56% 88%,rgba(51,33,74,.07),transparent 36%);
+ animation:ds-ambient 32s ease-in-out infinite alternate}
 @keyframes ds-ambient{to{transform:translate3d(1.5%,-1%,0) scale(1.025)}}
 
-/* One reveal system only. No filters or transform animation on interactive controls. */
-.reveal-ready [data-reveal]{
- opacity:0;transform:translate3d(0,22px,0);
- transition:opacity .65s var(--ds-ease),transform .65s var(--ds-ease);
- transition-delay:var(--reveal-delay,0ms);
-}
-.reveal-ready [data-reveal].is-visible{opacity:1;transform:none}
-.reveal-ready [data-reveal].ds-reveal-skip{opacity:1;transform:none;transition:none}
+/* A shared perspective stage gives the whole multi-page interface spatial continuity. */
+#page-root{position:relative;perspective:1800px;perspective-origin:50% 20%;transform-style:preserve-3d}
+#page-root>section{transform-style:preserve-3d}
+#site-header,#site-footer{position:relative;transform-style:preserve-3d}
+.cinema-hero{isolation:isolate;perspective:1300px;transform-style:preserve-3d}
+.cinema-backdrop{transform:translate3d(var(--ds-hero-x,0px),var(--ds-hero-y,0px),-18px) scale(1.055);transform-origin:center;animation:ds-backdrop 26s ease-in-out infinite alternate;will-change:transform}
+@keyframes ds-backdrop{to{transform:translate3d(var(--ds-hero-x,0px),var(--ds-hero-y,0px),-18px) scale(1.105)}}
+.cinema-hero:before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+ background:linear-gradient(90deg,rgba(7,7,10,.48),transparent 72%),radial-gradient(ellipse at 78% 32%,rgba(239,52,60,.13),transparent 42%)}
+.cinema-content{position:relative;z-index:1;transform:translate3d(var(--ds-hero-content-x,0px),var(--ds-hero-content-y,0px),38px);transform-style:preserve-3d;transition:transform .42s var(--ds-ease)}
+.cinema-vertical{transform:translateZ(18px)}
+.cinema-bottom-glow{transform:translateZ(4px)}
 
-/* Calm layered hero depth. The art itself stays stable; no floating orb/planet. */
-.cinema-hero{isolation:isolate;perspective:1200px}
-.cinema-backdrop{transform:scale(1.035);transform-origin:center;animation:ds-backdrop 28s ease-in-out infinite alternate}
-@keyframes ds-backdrop{to{transform:scale(1.09) translate3d(-.5%,.4%,0)}}
-.cinema-hero:before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:linear-gradient(90deg,rgba(7,7,10,.45),transparent 70%),radial-gradient(ellipse at 78% 32%,#ef343c20,transparent 42%)}
-.cinema-content{position:relative;z-index:1;transform:translateZ(24px)}
-.cinema-vertical{transform:translateZ(14px)}
-
-/* Glass is applied to large surfaces only, not every nested child. */
-.topbar,.explore-search,.anime-card,.poster-card,.team-card,.episode-card,
-.schedule-card,.review-card,.price-card,.membership,.account-panel,.studio-panel,
-.detail-panel,.home-welcome,.explore-endcap,.explore-tools-wrap,.watch-tools,
-.video-frame,.modal,.player-shell{
- border:1px solid var(--ds-glass-line);
- background:linear-gradient(145deg,rgba(255,255,255,.075),rgba(255,255,255,.018) 58%,rgba(239,52,60,.035));
- box-shadow:0 14px 42px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.10);
-}
-.topbar{
- -webkit-backdrop-filter:blur(18px) saturate(135%);
- backdrop-filter:blur(18px) saturate(135%);
-}
-.explore-search,.modal,.player-shell{
- -webkit-backdrop-filter:blur(20px) saturate(140%);
- backdrop-filter:blur(20px) saturate(140%);
-}
-.anime-card,.poster-card,.team-card,.episode-card,.schedule-card,.review-card,
-.price-card,.membership,.account-panel,.studio-panel,.detail-panel,
-.home-welcome,.explore-endcap,.explore-tools-wrap,.watch-tools,.video-frame{
+/* Liquid Glass material: layered tint, fine edge, inner bevel and controlled refraction.
+   Blur is restricted to floating chrome/overlays; catalogue art remains crisp. */
+.topbar,.explore-search,.account-menu,.mobile-navigation,.modal,.player-shell,
+.search-panel,.ds-sound-toggle{
  position:relative;isolation:isolate;
+ border:1px solid var(--ds-glass-line);
+ background:linear-gradient(145deg,rgba(255,255,255,.105),rgba(255,255,255,.035) 42%,rgba(239,52,60,.045) 100%),var(--ds-glass);
+ box-shadow:0 18px 50px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.2),inset 0 -1px 0 rgba(255,255,255,.035);
+ -webkit-backdrop-filter:blur(20px) saturate(165%) contrast(108%);
+ backdrop-filter:blur(20px) saturate(165%) contrast(108%);
 }
-.anime-card,.poster-card,.team-card,.episode-card,.schedule-card,.review-card,
-.price-card,.membership,.account-panel,.studio-panel,.detail-panel{
- transition:transform .35s var(--ds-ease),border-color .3s,box-shadow .35s;
+.topbar{background-color:rgba(12,11,15,.58);border-color:rgba(255,255,255,.16);box-shadow:0 12px 36px rgba(0,0,0,.2),inset 0 1px rgba(255,255,255,.16)}
+.topbar:before,.explore-search:before,.account-menu:before,.mobile-navigation:before,.modal:before,.player-shell:before{
+ content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+ background:radial-gradient(360px circle at var(--ds-glare-x,50%) var(--ds-glare-y,0%),rgba(255,255,255,.16),transparent 66%);
+ opacity:.58;mix-blend-mode:screen
 }
-@media(hover:hover) and (pointer:fine){
- .anime-card:hover,.poster-card:hover,.team-card:hover,.episode-card:hover,
- .schedule-card:hover,.review-card:hover,.price-card:hover,.membership:hover,
- .account-panel:hover,.studio-panel:hover,.detail-panel:hover{
-  transform:perspective(900px) translateY(-5px) rotateX(.6deg);
-  border-color:rgba(255,105,114,.38);
-  box-shadow:0 24px 54px rgba(0,0,0,.42),0 0 26px rgba(239,52,60,.09),inset 0 1px rgba(255,255,255,.16);
- }
+.topbar:after,.explore-search:after,.account-menu:after,.mobile-navigation:after,.modal:after,.player-shell:after{
+ content:"";position:absolute;left:12%;right:12%;top:0;height:1px;pointer-events:none;
+ background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),rgba(255,255,255,.12),transparent)
 }
-.poster,.poster-card,.team-avatar,.team-photo{overflow:hidden}
-.poster img,.poster-card img,.team-avatar img,.team-photo img{
- transition:transform .65s var(--ds-ease),filter .5s;
- backface-visibility:hidden;
-}
-@media(hover:hover) and (pointer:fine){
- .anime-card:hover .poster img,.poster-card:hover img,.team-card:hover img{transform:scale(1.045);filter:saturate(1.08)}
-}
+.explore-search{background-color:rgba(19,16,22,.64);border-radius:18px}
+.account-menu,.mobile-navigation,.search-panel{background-color:rgba(16,14,19,.78)}
+.modal{background-color:rgba(18,15,21,.78);border-color:rgba(255,255,255,.2);box-shadow:0 30px 100px rgba(0,0,0,.56),inset 0 1px rgba(255,255,255,.2)}
+.player-shell{background-color:rgba(16,14,19,.86)}
+.search-panel{border-radius:0 0 22px 22px}
+.ds-sound-toggle{background-color:rgba(19,16,20,.78);border-radius:999px}
 
-/* Glass controls. Avoid blanket button selectors so native/player controls remain untouched. */
-.primary-button,.login-button,.subtle-button,.filter,.icon-button,.text-link,.discover-links a{
- transition:transform .24s var(--ds-ease),box-shadow .25s,border-color .25s,background .25s;
+/* Glass surfaces keep content crisp while their edges and highlights read as physical material. */
+.anime-card,.poster-card,.team-card,.episode-card,.schedule-card,.review-card,
+.price-card,.membership,.account-panel,.studio-panel,.detail-panel,.home-welcome,
+.explore-endcap,.explore-tools-wrap,.watch-tools,.video-frame,.season-block,
+.credits-panel,.review-summary,.locked-membership-card{
+ position:relative;isolation:isolate;transform-style:preserve-3d;
+ border:1px solid rgba(255,255,255,.13);
+ box-shadow:0 16px 40px rgba(0,0,0,.26),inset 0 1px rgba(255,255,255,.11);
 }
-.primary-button,.login-button{
- box-shadow:0 9px 26px rgba(239,52,60,.22),inset 0 1px rgba(255,255,255,.22);
+.anime-card,.team-card,.episode-card,.schedule-card,.review-card,.price-card,
+.account-panel,.studio-panel,.detail-panel,.season-block,.credits-panel,.review-summary{
+ background:linear-gradient(145deg,rgba(255,255,255,.075),rgba(255,255,255,.018) 60%,rgba(239,52,60,.035));
 }
+.membership{background:linear-gradient(118deg,rgba(48,22,31,.88),rgba(24,15,23,.88) 58%,rgba(72,20,31,.72));border-color:rgba(255,115,124,.27)}
+.price-card{background:linear-gradient(145deg,rgba(255,255,255,.09),rgba(9,8,12,.84) 60%);border-color:rgba(255,255,255,.2)}
+.home-welcome,.explore-endcap,.explore-tools-wrap,.watch-tools,.locked-membership-card{
+ background:linear-gradient(145deg,rgba(255,255,255,.085),rgba(255,255,255,.025) 58%,rgba(239,52,60,.045));
+}
+.video-frame{overflow:hidden;background:linear-gradient(145deg,rgba(255,255,255,.08),rgba(5,5,8,.92));border-color:rgba(255,255,255,.18)}
+.anime-card:before,.team-card:before,.episode-card:before,.schedule-card:before,
+.review-card:before,.price-card:before,.membership:before,.account-panel:before,
+.studio-panel:before,.detail-panel:before,.home-welcome:before,.explore-endcap:before,
+.explore-tools-wrap:before,.watch-tools:before,.video-frame:before,.season-block:before,
+.credits-panel:before,.review-summary:before,.locked-membership-card:before{
+ content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+ background:linear-gradient(135deg,rgba(255,255,255,.085),transparent 24%,transparent 72%,rgba(239,52,60,.045));
+ opacity:.75
+}
+.poster-card{border-color:rgba(255,255,255,.2);box-shadow:0 18px 42px rgba(0,0,0,.34),inset 0 1px rgba(255,255,255,.24),inset 0 -1px rgba(0,0,0,.45)}
+.poster-card:after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08),inset 0 16px 26px rgba(255,255,255,.035)}
+.poster,.poster-card,.team-avatar,.team-photo{overflow:hidden}
+.poster img,.poster-card img,.team-avatar img,.team-photo img{transition:transform .72s var(--ds-spring),filter .5s;backface-visibility:hidden}
+@media(hover:hover) and (pointer:fine){.anime-card:hover .poster img,.poster-card:hover img,.team-card:hover img{transform:scale(1.055);filter:saturate(1.12)}}
+
+/* One transform owner: pointer tilt is stored in CSS variables, never inline transform. */
+.ds-depth-surface{
+ --ds-tilt-x:0deg;--ds-tilt-y:0deg;--ds-depth-z:0px;--ds-lift:0px;
+ transform:perspective(1100px) translate3d(0,var(--ds-lift),var(--ds-depth-z)) rotateX(var(--ds-tilt-x)) rotateY(var(--ds-tilt-y));
+ transform-style:preserve-3d;backface-visibility:hidden;
+ transition:transform .42s var(--ds-spring),border-color .35s,box-shadow .42s;
+}
+.reveal-ready [data-reveal]{--ds-reveal-y:22px;opacity:0;transform:perspective(1100px) translate3d(0,var(--ds-reveal-y),var(--ds-depth-z,0px)) rotateX(var(--ds-tilt-x,0deg)) rotateY(var(--ds-tilt-y,0deg));transition:opacity .72s var(--ds-ease),transform .72s var(--ds-spring);transition-delay:var(--reveal-delay,0ms)}
+.reveal-ready [data-reveal].is-visible{--ds-reveal-y:0px;opacity:1}
+.reveal-ready [data-reveal].ds-reveal-skip{--ds-reveal-y:0px;opacity:1;transition:none}
 @media(hover:hover) and (pointer:fine){
- .primary-button:hover,.login-button:hover{transform:translateY(-2px);box-shadow:0 14px 34px rgba(239,52,60,.3),inset 0 1px rgba(255,255,255,.25)}
- .filter:hover,.subtle-button:hover{transform:translateY(-1px)}
+ .ds-depth-surface:hover{--ds-lift:-6px;--ds-depth-z:9px;border-color:rgba(255,125,132,.42);box-shadow:0 26px 62px rgba(0,0,0,.44),0 0 30px rgba(239,52,60,.12),inset 0 1px rgba(255,255,255,.2)}
+ .poster-card:hover{border-color:rgba(255,145,151,.56);box-shadow:0 24px 52px rgba(0,0,0,.46),0 0 26px rgba(239,52,60,.14),inset 0 1px rgba(255,255,255,.3)}
+}
+@media(hover:none){.ds-depth-surface:active{transform:perspective(900px) scale(.985)}}
+
+/* Controls keep their own interaction transforms and never inherit card tilt. */
+.primary-button,.login-button,.subtle-button,.filter,.icon-button,.text-link,.discover-links a,
+.secondary-button,.danger-button,.mobile-menu-toggle,.save-title-button{
+ transition:transform .28s var(--ds-spring),box-shadow .3s,border-color .3s,background .3s;
+}
+.primary-button,.login-button{box-shadow:0 10px 28px rgba(239,52,60,.24),inset 0 1px rgba(255,255,255,.24)}
+@media(hover:hover) and (pointer:fine){
+ .primary-button:hover,.login-button:hover{transform:translateY(-2px);box-shadow:0 16px 38px rgba(239,52,60,.32),inset 0 1px rgba(255,255,255,.28)}
+ .filter:hover,.subtle-button:hover,.secondary-button:hover{transform:translateY(-1px)}
 }
 .primary-button:active,.login-button:active{transform:scale(.98)}
-input,textarea,select{transition:border-color .22s,box-shadow .22s,background-color .22s}
-input:focus,textarea:focus,select:focus{box-shadow:0 0 0 3px rgba(239,52,60,.14)}
-.explore-search:focus-within{border-color:rgba(255,105,114,.65);box-shadow:0 0 0 1px rgba(239,52,60,.2),0 12px 34px rgba(0,0,0,.25)}
+input,textarea,select{transition:border-color .25s var(--ds-ease),box-shadow .25s var(--ds-ease),background-color .25s}
+input:focus,textarea:focus,select:focus{box-shadow:0 0 0 3px rgba(239,52,60,.16)}
+.explore-search:focus-within{border-color:rgba(255,125,132,.72);box-shadow:0 0 0 1px rgba(239,52,60,.22),0 16px 42px rgba(0,0,0,.34),inset 0 1px rgba(255,255,255,.2)}
 .explore-search input:focus{box-shadow:none}
 
-/* Search particles are decorative and never intercept typing or selection. */
+/* Search particles: decorative only, never intercept text input or selection. */
 .explore-search.ds-search-shell{position:relative;isolation:isolate;overflow:visible}
 .ds-search-particle-layer{position:absolute;inset:0;z-index:5;overflow:visible;pointer-events:none}
-.ds-search-particle{position:absolute;width:3px;height:3px;border-radius:50%;background:#ff9da2;box-shadow:0 0 8px 2px #ef343caa;animation:ds-particle .48s ease-out forwards;pointer-events:none}
-.ds-search-particle:nth-child(3n){background:#fff;box-shadow:0 0 8px #fff9}
+.ds-search-particle{position:absolute;width:3px;height:3px;border-radius:50%;background:#ff9da2;box-shadow:0 0 8px 2px rgba(239,52,60,.68);animation:ds-particle .5s ease-out forwards;pointer-events:none}
+.ds-search-particle:nth-child(3n){background:#fff;box-shadow:0 0 8px rgba(255,255,255,.7)}
 @keyframes ds-particle{0%{opacity:0;transform:translate3d(0,0,0) scale(.4)}15%{opacity:1}100%{opacity:0;transform:translate3d(var(--ds-px),var(--ds-py),0) scale(0)}}
 
-/* Dialogs and video are deliberately not tilted or continuously animated. */
-.modal-backdrop,.player-backdrop{transition:backdrop-filter .25s}
-.modal-backdrop.visible,.player-backdrop.open{-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
-.modal{animation:ds-modal-in .28s var(--ds-ease) both}
-@keyframes ds-modal-in{from{opacity:0;transform:translateY(9px) scale(.99)}to{opacity:1;transform:none}}
-.video-frame{animation:ds-frame-in .45s var(--ds-ease) both}
-@keyframes ds-frame-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-.toast{animation:ds-toast-in .25s var(--ds-ease) both}
-@keyframes ds-toast-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-
-/* Scroll progress and sound switch. */
+/* Cinematic scroll, dialogs and video. Never tilt the player or modal controls. */
+.modal-backdrop,.player-backdrop{transition:backdrop-filter .28s var(--ds-ease)}
+.modal-backdrop.visible,.modal-backdrop.open,.player-backdrop.open{-webkit-backdrop-filter:blur(13px) saturate(125%);backdrop-filter:blur(13px) saturate(125%)}
+.modal{animation:ds-modal-in .34s var(--ds-spring) both}
+@keyframes ds-modal-in{from{opacity:0;transform:translateY(14px) scale(.975)}to{opacity:1;transform:none}}
+.video-frame{animation:ds-frame-in .5s var(--ds-spring) both}
+@keyframes ds-frame-in{from{opacity:0;transform:translateY(12px) scale(.99)}to{opacity:1;transform:none}}
+.toast{animation:ds-toast-in .3s var(--ds-spring) both}
+@keyframes ds-toast-in{from{opacity:0;transform:translate(-50%,12px)}to{opacity:1;transform:translate(-50%,0)}}
 .ds-scroll-track{position:fixed;top:0;left:0;width:100%;height:2px;z-index:1002;pointer-events:none}
-.ds-scroll-progress{height:100%;width:0;background:linear-gradient(90deg,#8c2029,#ef343c,#ff9a9f);box-shadow:0 0 12px #ef343c88}
-.ds-sound-toggle{
- position:fixed;right:18px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:1001;
- display:inline-flex;align-items:center;gap:8px;padding:10px 12px;
- border:1px solid rgba(255,255,255,.18);border-radius:999px;
- background:rgba(19,16,20,.86);color:#f5e9eb;font:700 9px var(--body,sans-serif);
- letter-spacing:.12em;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
- box-shadow:0 8px 24px rgba(0,0,0,.35);cursor:pointer;
-}
+.ds-scroll-progress{height:100%;width:0;background:linear-gradient(90deg,#8c2029,#ef343c,#ff9a9f);box-shadow:0 0 12px rgba(239,52,60,.58)}
+.ds-sound-toggle{position:fixed;right:18px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:1001;display:inline-flex;align-items:center;gap:8px;padding:10px 12px;color:#f5e9eb;font:700 9px var(--body,sans-serif);letter-spacing:.12em;cursor:pointer}
 .ds-sound-toggle[aria-pressed="true"]{border-color:#ef5962;color:#ffb3b7}
 .ds-sound-indicator{width:7px;height:7px;border-radius:50%;background:#777}
 .ds-sound-toggle[aria-pressed="true"] .ds-sound-indicator{background:#ff5962;box-shadow:0 0 10px #ef343c}
 .ds-sound-toggle:focus-visible{outline:2px solid #ff9298;outline-offset:3px}
-@media(max-width:600px){.ds-sound-toggle{right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));padding:9px 10px}}
-@media(hover:none){.anime-card:hover,.poster-card:hover,.team-card:hover,.episode-card:hover{transform:none}}
+@media(max-width:760px){
+ #page-root{perspective:1200px}
+ .cinema-backdrop{animation-duration:34s}
+ .ds-sound-toggle{right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));padding:9px 10px}
+ .ds-depth-surface{transition:transform .25s var(--ds-spring),border-color .25s,box-shadow .25s}
+}
+@media(hover:none){.cinema-content{transform:translateZ(18px)}.cinema-backdrop{transform:scale(1.035)}}
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
  body{animation:none!important}
