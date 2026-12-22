@@ -6,7 +6,7 @@
 
 **Architecture:** Replace the current motion stylesheet with one coherent glass/depth system. Extend the existing vanilla motion controller to add pointer-driven CSS variables, scroll choreography, and dynamic-content support. Preserve graceful fallbacks and current page selectors.
 
-**Tech Stack:** Existing HTML/CSS/vanilla JavaScript; GSAP + ScrollTrigger loaded as progressive enhancement; IntersectionObserver fallback.
+**Tech Stack:** Existing HTML/CSS/vanilla JavaScript; IntersectionObserver + CSS transforms. External GSAP is blocked by the current Content Security Policy, so no CDN or CSP changes are planned.
 
 **Spec:** docs/superpowers/specs/2026-12-22-dubsphere-liquid-glass-spatial-3d-design.md
 
@@ -23,7 +23,7 @@
 - Reduced-motion: no hidden content or forced scroll animation.
 - Dynamic catalogue/admin content: newly inserted cards receive depth behavior.
 - Video/player/modal controls: no tilt or transform collision.
-- Missing GSAP/CDN: page remains functional using native fallback.
+- Existing restrictive CSP: no third-party script dependency or security-header change is introduced.
 
 ---
 
