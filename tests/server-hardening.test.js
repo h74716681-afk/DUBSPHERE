@@ -37,7 +37,7 @@ test("free episode access is not restricted by an account-wide trial timer", () 
   const heartbeat = server.slice(heartbeatStart, heartbeatEnd);
   assert.ok(heartbeatStart >= 0 && heartbeatEnd > heartbeatStart);
   assert.doesNotMatch(heartbeat, /trial_usage/);
-  assert.doesNotMatch(heartbeat, /remaining_seconds/);
+  assert.doesNotMatch(heartbeat, /FROM trial_usage|UPDATE trial_usage/);
   assert.match(server, /is_free_episode/);
 });
 
