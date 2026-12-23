@@ -41,6 +41,12 @@ test("free episode access is not restricted by an account-wide trial timer", () 
   assert.match(server, /is_free_episode/);
 });
 
+test("episode settings route is registered independently of delete requests", () => {
+  const patchRoute = server.indexOf('app.patch("/api/admin/media/episodes/:id/settings"');
+  const deleteRoute = server.indexOf('app.delete("/api/admin/media/episodes/:id"');
+  assert.ok(patchRoute >= 0 && deleteRoute > patchRoute, "PATCH settings route must be registered before the DELETE route");
+});
+
 test("fresh database initialization creates media episodes before altering them", () => {
   const createIndex = server.indexOf("CREATE TABLE IF NOT EXISTS media_episodes");
   const alterIndex = server.indexOf("ALTER TABLE media_episodes ADD COLUMN IF NOT EXISTS");
