@@ -602,3 +602,29 @@ p, li, label, .muted-copy, .eyebrow, .hero-description,
   .anime-card h3, .poster-card h3, .team-card h3,
   .episode-card h3, .schedule-card h3 { transition: none !important; }
 }
+
+/* DUBSPHERE — Cinematic Universe layer (reversible presentation-only enhancement). */
+.ds-universe-ready #page-root{animation:ds-universe-enter .85s cubic-bezier(.18,.78,.18,1) both}
+@keyframes ds-universe-enter{from{opacity:0;transform:translateY(16px);filter:blur(5px)}to{opacity:1;transform:none;filter:none}}
+.ds-universe-reveal{opacity:0;transform:translateY(26px) scale(.985);filter:blur(3px);transition:opacity .8s cubic-bezier(.18,.78,.18,1),transform .8s cubic-bezier(.18,.78,.18,1),filter .8s ease}
+.ds-universe-reveal.ds-universe-visible{opacity:1;transform:none;filter:none}
+.anime-card{transform:perspective(1100px) rotateX(var(--ds-tilt-y,0deg)) rotateY(var(--ds-tilt-x,0deg));transform-style:preserve-3d;will-change:transform;transition:transform .42s cubic-bezier(.18,.78,.18,1),filter .42s ease}
+.anime-card .poster-card{transform:translateZ(18px);transform-style:preserve-3d}
+.anime-card .card-meta{transform:translateZ(10px)}
+.anime-card .poster-status{backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+@media(hover:hover) and (pointer:fine){.anime-card:hover{filter:drop-shadow(0 24px 28px rgba(0,0,0,.34))}.anime-card:hover .poster-card{box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 22px 52px rgba(0,0,0,.34),0 0 32px rgba(239,52,60,.12)}}
+.ds-universe-map{display:flex;flex-wrap:wrap;gap:10px;margin:20px 0 28px;padding:16px 0;border-top:1px solid rgba(255,255,255,.07);border-bottom:1px solid rgba(255,255,255,.07)}
+.ds-universe-map button{position:relative;isolation:isolate;overflow:hidden;min-height:46px;padding:0 17px;border:1px solid rgba(255,255,255,.13);border-radius:14px;color:#eee;background:linear-gradient(145deg,rgba(255,255,255,.095),rgba(255,255,255,.025));box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 8px 20px rgba(0,0,0,.16);font:600 12px/1.2 inherit;letter-spacing:.02em;cursor:pointer;transition:transform .35s ease,border-color .35s ease,background .35s ease}
+.ds-universe-map button::after{content:"";position:absolute;inset:-40%;z-index:-1;background:radial-gradient(circle,rgba(239,52,60,.22),transparent 62%);opacity:0;transition:opacity .35s ease}
+.ds-universe-map button:hover,.ds-universe-map button[aria-pressed=true]{transform:translateY(-3px);border-color:rgba(239,90,100,.48);background:linear-gradient(145deg,rgba(239,52,60,.17),rgba(255,255,255,.035))}
+.ds-universe-map button:hover::after,.ds-universe-map button[aria-pressed=true]::after{opacity:1}
+.ds-universe-map small{display:block;margin-top:4px;color:rgba(255,255,255,.48);font-size:9px;letter-spacing:.12em;text-transform:uppercase}
+.explore-search{position:relative;isolation:isolate;transition:box-shadow .35s ease,border-color .35s ease}
+.explore-search.ds-search-awake{border-color:rgba(255,112,122,.48);box-shadow:0 0 0 1px rgba(239,52,60,.1),0 0 34px rgba(239,52,60,.11),inset 0 1px 0 rgba(255,255,255,.12)}
+.ds-search-spark{position:absolute;z-index:2;width:4px;height:4px;border-radius:50%;pointer-events:none;background:#ffd9dc;box-shadow:0 0 9px 3px rgba(239,52,60,.55);animation:ds-search-spark .65s ease-out forwards}
+@keyframes ds-search-spark{to{opacity:0;transform:translate(var(--ds-spark-x),var(--ds-spark-y)) scale(.15)}}
+.ds-sound-toggle{position:fixed;z-index:40;right:18px;bottom:18px;display:flex;align-items:center;gap:8px;padding:10px 13px;border:1px solid rgba(255,255,255,.16);border-radius:999px;background:rgba(13,12,16,.76);color:#f5f2f3;font:600 11px/1 inherit;letter-spacing:.06em;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 10px 28px rgba(0,0,0,.28);cursor:pointer}
+.ds-sound-toggle span:first-child{color:#ff747c;font-size:14px}
+.ds-sound-toggle[aria-pressed=true]{border-color:rgba(239,52,60,.48);box-shadow:0 0 24px rgba(239,52,60,.13),0 10px 28px rgba(0,0,0,.28)}
+@media(max-width:760px){.ds-sound-toggle{right:12px;bottom:12px;padding:9px 11px}.ds-universe-map{gap:8px}.ds-universe-map button{min-height:42px;padding:0 13px}.ds-universe-reveal{transform:translateY(16px)}}
+@media(prefers-reduced-motion:reduce){.ds-universe-ready #page-root,.ds-universe-reveal,.anime-card,.ds-universe-map button,.ds-search-spark{animation:none!important;transition:none!important;transform:none!important;filter:none!important}.ds-universe-reveal{opacity:1}}
