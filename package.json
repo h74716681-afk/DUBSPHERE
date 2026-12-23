@@ -7,7 +7,8 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
-    "test:liquid-world": "node --test tests/liquid-world-smoke.test.js"
+    "test:liquid-world": "node --test tests/liquid-world-smoke.test.js",
+    "test": "node --test tests/*.test.js"
   },
   "engines": {
     "node": ">=20"

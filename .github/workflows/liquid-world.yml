@@ -1,23 +1,29 @@
-name: DUBSPHERE Liquid Glass
+name: DUBSPHERE Tests
 on:
   pull_request:
     paths:
-      - "liquid-glass.js"
-      - "liquid-world.css"
-      - "tests/liquid-world-smoke.test.js"
-      - "*.html"
+      - "**.js"
+      - "**.html"
+      - "**.css"
+      - "db/**"
+      - "tests/**"
       - "package.json"
+      - ".github/workflows/**"
+      - "README.md"
   push:
     branches: ["main"]
     paths:
-      - "liquid-glass.js"
-      - "liquid-world.css"
-      - "tests/liquid-world-smoke.test.js"
-      - "*.html"
+      - "**.js"
+      - "**.html"
+      - "**.css"
+      - "db/**"
+      - "tests/**"
       - "package.json"
+      - ".github/workflows/**"
+      - "README.md"
 
 jobs:
-  liquid-glass:
+  test:
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -26,7 +32,14 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "20"
+      - name: Install dependencies
+        run: npm install
       - name: Check JavaScript syntax
-        run: node --check liquid-glass.js
-      - name: Run Liquid Glass smoke tests
-        run: npm run test:liquid-world
+        run: |
+          node --check server.js
+          node --check pages.js
+          node --check motion.js
+          node --check liquid-glass.js
+          node --check universe-effects.js
+      - name: Run tests
+        run: npm test

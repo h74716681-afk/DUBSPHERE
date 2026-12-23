@@ -71,3 +71,43 @@ CREATE TABLE IF NOT EXISTS admin_events (
   details jsonb NOT NULL DEFAULT '{}'::jsonb,
   created_at timestamptz NOT NULL DEFAULT now()
 );
+
+
+-- Media catalogue tables. These are also guarded by CREATE IF NOT EXISTS at startup.
+CREATE TABLE IF NOT EXISTS media_titles (
+  title VARCHAR(160) PRIMARY KEY,
+  genre VARCHAR(80) NOT NULL DEFAULT '',
+  description VARCHAR(700) NOT NULL DEFAULT '',
+  poster_key TEXT,
+  is_published BOOLEAN NOT NULL DEFAULT TRUE,
+  created_by TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS media_seasons (
+  title VARCHAR(160) NOT NULL REFERENCES media_titles(title) ON DELETE CASCADE,
+  season_number INTEGER NOT NULL CHECK (season_number BETWEEN 1 AND 99),
+  season_name VARCHAR(100) NOT NULL DEFAULT '',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (title, season_number)
+);
+
+CREATE TABLE IF NOT EXISTS media_episodes (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  title VARCHAR(160) NOT NULL REFERENCES media_titles(title) ON DELETE CASCADE,
+  season_number INTEGER NOT NULL CHECK (season_number BETWEEN 1 AND 99),
+  episode_number INTEGER NOT NULL CHECK (episode_number BETWEEN 1 AND 999),
+  episode_name VARCHAR(120) NOT NULL DEFAULT '',
+  storage_key TEXT NOT NULL,
+  content_type VARCHAR(80) NOT NULL,
+  size_bytes BIGINT NOT NULL CHECK (size_bytes > 0),
+  is_published BOOLEAN NOT NULL DEFAULT TRUE,
+  created_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  release_at TIMESTAMPTZ,
+  intro_start_seconds INTEGER,
+  intro_end_seconds INTEGER,
+  thumbnail_key TEXT
+);
+CREATE INDEX IF NOT EXISTS media_episodes_title_order_idx
+  ON media_episodes(title, season_number, episode_number);
