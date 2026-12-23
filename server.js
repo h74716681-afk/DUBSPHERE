@@ -997,9 +997,11 @@ async function initializeMediaLibrary(){
   size_bytes BIGINT NOT NULL CHECK (size_bytes > 0),
   is_published BOOLEAN NOT NULL DEFAULT TRUE,
   created_by UUID REFERENCES users(id) ON DELETE SET NULL,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (storage_key)
  )`);
- await pool.query("CREATE INDEX IF NOT EXISTS media_episodes_title_order_idx ON media_episodes(title, season_number, episode_number)");
+ await pool.query("CREATE INDEX IF NOT EXISTS media_episodes_catalog_idx ON media_episodes(title, season_number, episode_number)");
 
  await pool.query("ALTER TABLE media_upload_intents ADD COLUMN IF NOT EXISTS release_at TIMESTAMPTZ, ADD COLUMN IF NOT EXISTS intro_start_seconds INTEGER, ADD COLUMN IF NOT EXISTS intro_end_seconds INTEGER");
  await pool.query("ALTER TABLE media_episodes ADD COLUMN IF NOT EXISTS release_at TIMESTAMPTZ, ADD COLUMN IF NOT EXISTS intro_start_seconds INTEGER, ADD COLUMN IF NOT EXISTS intro_end_seconds INTEGER");
