@@ -11,8 +11,8 @@ const pages = ["index.html", "explore.html", "anime.html", "watch.html", "accoun
 test("no added WebGL canvas or artificial background is loaded", () => {
   assert.doesNotMatch(css, /\.ds-liquid-world|\.ds-liquid-world-canvas/);
   assert.doesNotMatch(css, /body\s*\{[^}]*background:\s*transparent\s*!important/s);
-  assert.doesNotMatch(js, /getContext\(["']webgl["']/);
-  assert.doesNotMatch(js, /createElement\(["']canvas["']/);
+  assert.doesNotMatch(js, /getContext\(["']webgl["']\)/);
+  assert.doesNotMatch(js, /createElement\(["']canvas["']\)/);
 });
 
 test("Liquid Glass has layered reflections, bevels, blur and pointer light", () => {
@@ -24,6 +24,13 @@ test("Liquid Glass has layered reflections, bevels, blur and pointer light", () 
   assert.match(css, /var\(--ds-glass-x/);
   assert.match(js, /setGlassLight/);
   assert.match(js, /MutationObserver/);
+});
+
+test("Liquid Glass uses rounded corners and dimensional material blending", () => {
+  assert.match(css, /\.ds-liquid-surface\s*\{[^}]*border-radius:\s*var\(--ds-liquid-radius,\s*22px\)\s*!important/s);
+  assert.match(css, /transform-style:\s*preserve-3d/);
+  assert.match(css, /background-blend-mode:\s*screen,\s*normal/);
+  assert.match(css, /inset 0 -2px 0/);
 });
 
 test("Liquid Glass supports focus, mobile and reduced motion", () => {

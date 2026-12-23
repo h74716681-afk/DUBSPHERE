@@ -222,3 +222,107 @@ select.ds-liquid-surface:focus {
     transition: none !important;
   }
 }
+
+
+/* Rounded Liquid Glass geometry + subtle Z-axis material blending. */
+.ds-liquid-surface {
+  --ds-liquid-radius: 22px;
+  border-radius: var(--ds-liquid-radius, 22px) !important;
+  transform-style: preserve-3d;
+  background-blend-mode: screen, normal;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.3),
+    inset 1px 0 0 rgba(255,255,255,.075),
+    inset 0 -2px 0 rgba(0,0,0,.2),
+    inset 0 -1px 0 rgba(255,255,255,.08),
+    0 16px 44px rgba(0,0,0,.27),
+    0 0 28px rgba(239,52,60,.045);
+}
+
+.ds-liquid-surface:is(a,button),
+a.ds-liquid-surface,
+button.ds-liquid-surface,
+.primary-button.ds-liquid-surface,
+.login-button.ds-liquid-surface,
+.secondary-button.ds-liquid-surface,
+.subtle-button.ds-liquid-surface,
+.icon-button.ds-liquid-surface,
+.mobile-menu-toggle.ds-liquid-surface {
+  --ds-liquid-radius: 999px;
+}
+
+input.ds-liquid-surface,
+textarea.ds-liquid-surface,
+select.ds-liquid-surface,
+.explore-search.ds-liquid-surface,
+.filter.ds-liquid-surface {
+  --ds-liquid-radius: 15px;
+}
+
+.topbar.ds-liquid-surface,
+.mobile-navigation.ds-liquid-surface,
+.modal.ds-liquid-surface,
+.search-panel.ds-liquid-surface,
+.account-menu.ds-liquid-surface,
+.account-panel.ds-liquid-surface,
+.studio-panel.ds-liquid-surface,
+.detail-panel.ds-liquid-surface,
+.video-frame.ds-liquid-surface {
+  --ds-liquid-radius: 24px;
+}
+
+.poster-card.ds-liquid-surface,
+.anime-card.ds-liquid-surface,
+.team-card.ds-liquid-surface,
+.episode-card.ds-liquid-surface,
+.schedule-card.ds-liquid-surface,
+.price-card.ds-liquid-surface,
+.membership.ds-liquid-surface,
+.review-card.ds-liquid-surface,
+.season-block.ds-liquid-surface,
+.credits-panel.ds-liquid-surface,
+.locked-membership-card.ds-liquid-surface,
+.watch-tools.ds-liquid-surface {
+  --ds-liquid-radius: 19px;
+}
+
+.ds-liquid-surface:not(input):not(textarea):not(select)::before {
+  background:
+    linear-gradient(132deg, rgba(255,255,255,.58), transparent 19%, transparent 62%, rgba(255,255,255,.16)),
+    linear-gradient(315deg, rgba(239,52,60,.25), transparent 42%);
+  opacity: .78;
+}
+
+.ds-liquid-surface:not(input):not(textarea):not(select)::after {
+  background:
+    linear-gradient(112deg, transparent 7%, rgba(255,255,255,.14) 24%, transparent 41%),
+    radial-gradient(260px circle at var(--ds-glass-x,50%) var(--ds-glass-y,0%), rgba(255,255,255,.19), transparent 70%);
+  mix-blend-mode: screen;
+}
+
+@media (hover:hover) and (pointer:fine) {
+  .ds-liquid-surface:is(.anime-card,.poster-card,.team-card,.episode-card,.schedule-card,.price-card,.membership,.account-panel,.studio-panel,.detail-panel,.season-block,.credits-panel,.review-card,.watch-tools,.explore-endcap):hover {
+    box-shadow:
+      inset 0 1px 0 rgba(255,255,255,.34),
+      inset 0 -2px 0 rgba(0,0,0,.22),
+      0 24px 58px rgba(0,0,0,.34),
+      0 0 30px rgba(239,52,60,.09);
+  }
+}
+
+@media (max-width:760px) {
+  .ds-liquid-surface {
+    --ds-liquid-radius: 18px;
+  }
+  .ds-liquid-surface:is(a,button),
+  a.ds-liquid-surface,
+  button.ds-liquid-surface,
+  .primary-button.ds-liquid-surface,
+  .login-button.ds-liquid-surface,
+  .secondary-button.ds-liquid-surface,
+  .subtle-button.ds-liquid-surface,
+  .icon-button.ds-liquid-surface,
+  .mobile-menu-toggle.ds-liquid-surface {
+    --ds-liquid-radius: 999px;
+  }
+}
