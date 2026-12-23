@@ -12,6 +12,8 @@ const cookieParser = require("cookie-parser");
 const rateLimit = require("express-rate-limit");
 const { Pool } = require("pg");
 const { OAuth2Client } = require("google-auth-library");
+const { isValidIsoDate } = require("./lib/validation");
+const PUBLIC_STATIC_FILES = require("./lib/public-files");
 
 const required = ["DATABASE_URL", "GOOGLE_CLIENT_ID", "SESSION_SECRET", "APP_ORIGIN"];
 const missing = required.filter((key) => !process.env[key]);
@@ -191,8 +193,8 @@ async function getEntitlement(client, userId) {
     [userId]
   );
   if (sub.rowCount) return { premium: true, expires_at: sub.rows[0].expires_at, trial_seconds_remaining: 0 };
-  const trial = await client.query("SELECT remaining_seconds FROM trial_usage WHERE user_id = $1", [userId]);
-  return { premium: false, expires_at: null, trial_seconds_remaining: trial.rowCount ? trial.rows[0].remaining_seconds : 1800 };
+  // Free access is episode 1 of each anime; there is no account-wide 30-minute trial.
+  return { premium: false, expires_at: null, trial_seconds_remaining: 0 };
 }
 
 app.get("/api/config", (_req, res) => res.json({ googleClientId: process.env.GOOGLE_CLIENT_ID || null }));
@@ -346,21 +348,9 @@ app.post("/api/playback/heartbeat", apiLimiter, requireUser, async (req, res, ne
       "SELECT 1 FROM subscriptions WHERE user_id = $1 AND status = 'active' AND expires_at > now()",
       [req.user.id]
     );
-    let remaining = null;
-    if (!premium.rowCount) {
-      const trial = await client.query("SELECT remaining_seconds FROM trial_usage WHERE user_id = $1 FOR UPDATE", [req.user.id]);
-      remaining = Math.max(0, (trial.rows[0]?.remaining_seconds ?? 1800) - elapsed);
-      await client.query(
-        "INSERT INTO trial_usage (user_id, remaining_seconds) VALUES ($1, $2) ON CONFLICT (user_id) DO UPDATE SET remaining_seconds = EXCLUDED.remaining_seconds, updated_at = now()",
-        [req.user.id, remaining]
-      );
-    }
-    await client.query(
-      "UPDATE playback_sessions SET last_heartbeat = now(), status = CASE WHEN $2::int = 0 THEN 'completed' ELSE status END, ended_at = CASE WHEN $2::int = 0 THEN now() ELSE ended_at END WHERE id = $1",
-      [sessionId, remaining === null ? -1 : remaining]
-    );
+    await client.query("UPDATE playback_sessions SET last_heartbeat = now() WHERE id = $1", [sessionId]);
     await client.query("COMMIT");
-    res.json({ ok: true, premium: Boolean(premium.rowCount), trial_seconds_remaining: remaining });
+    res.json({ ok: true, premium: Boolean(premium.rowCount), trial_seconds_remaining: null });
   } catch (error) {
     await client.query("ROLLBACK");
     next(error);
@@ -548,7 +538,7 @@ app.post("/api/admin/media/upload-intent", requireUser, requireAdmin, async (req
     const releaseAt=String(req.body?.release_at||"").trim()||null;
     const introStart=Math.max(0,Math.floor(Number(req.body?.intro_start_seconds)||0));
     const introEnd=Math.max(0,Math.floor(Number(req.body?.intro_end_seconds)||0));
-    if(releaseAt&&!/^\\d{4}-\\d{2}-\\d{2}$/.test(releaseAt))return res.status(400).json({error:"Release date must be a valid date"});
+    if(releaseAt&&!isValidIsoDate(releaseAt).test(releaseAt))return res.status(400).json({error:"Release date must be a valid date"});
     if(!Number.isSafeInteger(introStart)||!Number.isSafeInteger(introEnd)||introStart>3600||introEnd>3600)return res.status(400).json({error:"Intro timing must be between 0 and 3600 seconds"});
     if(introEnd>0&&introEnd<=introStart)return res.status(400).json({error:"Intro end must be after intro start"});
     const allowed={"video/mp4":"mp4","video/webm":"webm","video/quicktime":"mov"};
@@ -717,7 +707,7 @@ app.get("/api/media/episodes", requireUser, async (req, res, next) => {
 
 app.delete("/api/admin/media/episodes/:id", requireUser, requireAdmin, async (req, res, next) => {
 app.patch("/api/admin/media/episodes/:id/settings", requireUser, requireAdmin, async(req,res,next)=>{
- try{const releaseAt=String(req.body?.release_at||"").trim()||null,start=Math.max(0,Math.floor(Number(req.body?.intro_start_seconds)||0)),end=Math.max(0,Math.floor(Number(req.body?.intro_end_seconds)||0));if(releaseAt&&!/^\\d{4}-\\d{2}-\\d{2}$/.test(releaseAt))return res.status(400).json({error:"Release date must be a valid date"});if(!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||start>3600||end>3600)return res.status(400).json({error:"Intro timing must be between 0 and 3600 seconds"});if(end>0&&end<=start)return res.status(400).json({error:"Intro end must be after intro start"});const saved=await pool.query("UPDATE media_episodes SET release_at=$2,intro_start_seconds=$3,intro_end_seconds=$4 WHERE id::text=$1 RETURNING id,release_at,intro_start_seconds,intro_end_seconds",[req.params.id,releaseAt,start,end||null]);if(!saved.rowCount)return res.status(404).json({error:"Episode not found"});res.json({ok:true,episode:saved.rows[0]});}catch(error){next(error);}
+ try{const releaseAt=String(req.body?.release_at||"").trim()||null,start=Math.max(0,Math.floor(Number(req.body?.intro_start_seconds)||0)),end=Math.max(0,Math.floor(Number(req.body?.intro_end_seconds)||0));if(releaseAt&&!isValidIsoDate(releaseAt).test(releaseAt))return res.status(400).json({error:"Release date must be a valid date"});if(!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||start>3600||end>3600)return res.status(400).json({error:"Intro timing must be between 0 and 3600 seconds"});if(end>0&&end<=start)return res.status(400).json({error:"Intro end must be after intro start"});const saved=await pool.query("UPDATE media_episodes SET release_at=$2,intro_start_seconds=$3,intro_end_seconds=$4 WHERE id::text=$1 RETURNING id,release_at,intro_start_seconds,intro_end_seconds",[req.params.id,releaseAt,start,end||null]);if(!saved.rowCount)return res.status(404).json({error:"Episode not found"});res.json({ok:true,episode:saved.rows[0]});}catch(error){next(error);}
 });
 
   try {
@@ -928,7 +918,16 @@ app.get("/account", (_req, res) => res.sendFile(path.join(__dirname, "account.ht
 app.get("/schedule", (_req, res) => res.sendFile(path.join(__dirname, "schedule.html")));
 app.get("/studio", (_req, res) => res.sendFile(path.join(__dirname, "studio.html")));
 app.get("/team", (_req, res) => res.sendFile(path.join(__dirname, "team.html")));
-app.use(express.static(path.join(__dirname)));
+app.use((req, res, next) => {
+  if (req.method !== "GET" && req.method !== "HEAD") return next();
+  let relativePath;
+  try { relativePath = decodeURIComponent(req.path).replace(/^\\/+/, ""); }
+  catch { return res.status(400).end(); }
+  if (!PUBLIC_STATIC_FILES.has(relativePath)) return next();
+  return res.sendFile(path.join(__dirname, relativePath), { dotfiles: "deny" }, error => {
+    if (error) next(error);
+  });
+});
 app.get("*", (req, res, next) => {
   if (req.path.startsWith("/api/")) return next();
   res.sendFile(path.join(__dirname, "index.html"));
@@ -959,6 +958,21 @@ async function initializeMediaLibrary(){
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   PRIMARY KEY (title, season_number)
  )`);
+ await pool.query(`CREATE TABLE IF NOT EXISTS media_episodes (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  title VARCHAR(160) NOT NULL REFERENCES media_titles(title) ON DELETE CASCADE,
+  season_number INTEGER NOT NULL CHECK (season_number BETWEEN 1 AND 99),
+  episode_number INTEGER NOT NULL CHECK (episode_number BETWEEN 1 AND 999),
+  episode_name VARCHAR(120) NOT NULL DEFAULT '',
+  storage_key TEXT NOT NULL,
+  content_type VARCHAR(80) NOT NULL,
+  size_bytes BIGINT NOT NULL CHECK (size_bytes > 0),
+  is_published BOOLEAN NOT NULL DEFAULT TRUE,
+  created_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+ )`);
+ await pool.query("CREATE INDEX IF NOT EXISTS media_episodes_title_order_idx ON media_episodes(title, season_number, episode_number)");
+
  await pool.query("ALTER TABLE media_upload_intents ADD COLUMN IF NOT EXISTS release_at TIMESTAMPTZ, ADD COLUMN IF NOT EXISTS intro_start_seconds INTEGER, ADD COLUMN IF NOT EXISTS intro_end_seconds INTEGER");
  await pool.query("ALTER TABLE media_episodes ADD COLUMN IF NOT EXISTS release_at TIMESTAMPTZ, ADD COLUMN IF NOT EXISTS intro_start_seconds INTEGER, ADD COLUMN IF NOT EXISTS intro_end_seconds INTEGER");
  await pool.query("ALTER TABLE media_episodes ADD COLUMN IF NOT EXISTS thumbnail_key TEXT");
