@@ -326,3 +326,43 @@ select.ds-liquid-surface,
     --ds-liquid-radius: 999px;
   }
 }
+
+
+/* Keep the membership CTA label and arrow in one predictable inline row. */
+.price-card > a.primary-button.wide {
+  display: inline-flex !important;
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  white-space: nowrap;
+  line-height: 1.2;
+  vertical-align: middle;
+}
+
+.price-card > a.primary-button.wide > span {
+  display: inline !important;
+  position: static !important;
+  flex: 0 0 auto;
+  width: auto !important;
+  height: auto !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  transform: none !important;
+  line-height: inherit;
+}
+
+.price-card > a.primary-button.wide::before,
+.price-card > a.primary-button.wide::after {
+  pointer-events: none;
+}
+
