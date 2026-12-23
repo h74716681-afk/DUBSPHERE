@@ -628,3 +628,167 @@ p, li, label, .muted-copy, .eyebrow, .hero-description,
 .ds-sound-toggle[aria-pressed=true]{border-color:rgba(239,52,60,.48);box-shadow:0 0 24px rgba(239,52,60,.13),0 10px 28px rgba(0,0,0,.28)}
 @media(max-width:760px){.ds-sound-toggle{right:12px;bottom:12px;padding:9px 11px}.ds-universe-map{gap:8px}.ds-universe-map button{min-height:42px;padding:0 13px}.ds-universe-reveal{transform:translateY(16px)}}
 @media(prefers-reduced-motion:reduce){.ds-universe-ready #page-root,.ds-universe-reveal,.anime-card,.ds-universe-map button,.ds-search-spark{animation:none!important;transition:none!important;transform:none!important;filter:none!important}.ds-universe-reveal{opacity:1}}
+
+
+/* =========================================================
+   EXPLORE PAGE — cinematic search and catalogue controls
+   Fixes the under-styled search layout seen on iPhone/iPad.
+   ========================================================= */
+.explore-masthead{
+  display:flex;
+  align-items:flex-end;
+  justify-content:space-between;
+  gap:28px;
+  padding:clamp(54px,7vw,92px) 7.2% 30px;
+}
+.explore-mast-copy{min-width:0;max-width:760px}
+.explore-masthead .eyebrow{margin-bottom:16px;color:#d6a3a8}
+.explore-masthead h1{
+  margin:0;
+  font:700 clamp(42px,6.2vw,78px)/.98 var(--display);
+  letter-spacing:-.065em;
+  text-shadow:0 4px 0 rgba(0,0,0,.36),0 12px 32px rgba(0,0,0,.42);
+}
+.explore-masthead h1 em{font-style:normal;color:#ef5962}
+.explore-masthead .explore-mast-copy>p:last-child{
+  max-width:560px;margin:17px 0 0;color:#aaa1aa;
+  font-size:13px;line-height:1.75;
+}
+.explore-counter{
+  flex:none;display:grid;gap:5px;justify-items:end;
+  padding:0 0 5px 22px;border-left:1px solid rgba(255,255,255,.13);
+}
+.explore-counter strong{font:700 clamp(30px,4vw,48px)/1 var(--display);color:#fff}
+.explore-counter span{font-size:8px;letter-spacing:.18em;color:#928791}
+.explore-tools-wrap{
+  position:relative;isolation:isolate;
+  margin:12px 7.2% 0;padding:22px;
+  border:1px solid rgba(255,255,255,.12);
+  border-radius:24px;
+  background:
+    radial-gradient(ellipse at 8% 0%,rgba(239,52,60,.12),transparent 46%),
+    linear-gradient(145deg,rgba(255,255,255,.065),rgba(255,255,255,.018) 60%),
+    rgba(15,13,18,.72);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.13),0 18px 48px rgba(0,0,0,.22);
+  -webkit-backdrop-filter:blur(22px) saturate(150%);
+  backdrop-filter:blur(22px) saturate(150%);
+}
+.explore-search{
+  position:relative;display:flex;align-items:center;gap:14px;
+  width:100%;min-height:64px;padding:0 20px;
+  border:1px solid rgba(255,255,255,.18);border-radius:17px;
+  background:rgba(5,5,9,.68);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 10px 28px rgba(0,0,0,.18);
+  transition:border-color .28s ease,box-shadow .28s ease,background .28s ease;
+}
+.explore-search>span{
+  flex:none;display:grid;place-items:center;width:28px;height:28px;
+  color:#ff737b;font:400 29px/1 Arial,sans-serif;
+  text-shadow:0 0 18px rgba(239,52,60,.45);
+}
+.explore-search input,
+.explore-search input[type=search]{
+  display:block;flex:1 1 auto;width:100%;min-width:0;min-height:60px;
+  padding:0;border:0!important;outline:0!important;
+  border-radius:0!important;background:transparent!important;
+  color:#fff!important;-webkit-text-fill-color:#fff;
+  font:500 16px/1.4 var(--body)!important;letter-spacing:.005em;
+  box-shadow:none!important;appearance:none;-webkit-appearance:none;
+}
+.explore-search input::placeholder{
+  color:rgba(225,216,224,.54)!important;-webkit-text-fill-color:rgba(225,216,224,.54);
+  opacity:1;
+}
+.explore-search input::-webkit-search-cancel-button{filter:grayscale(1) brightness(2);cursor:pointer}
+.explore-search:focus-within,
+.explore-search.ds-search-awake{
+  border-color:rgba(255,112,122,.58);
+  background:rgba(10,7,12,.86);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 0 0 3px rgba(239,52,60,.09),0 0 36px rgba(239,52,60,.12),0 16px 34px rgba(0,0,0,.25);
+}
+.explore-tools-meta{
+  display:flex;align-items:center;justify-content:space-between;gap:14px;
+  margin:19px 2px 0;color:#887e89;
+  font-size:8px;font-weight:700;letter-spacing:.17em;
+}
+.explore-tools-meta span:last-child{color:#c49aa0}
+.filter-row{
+  display:flex;align-items:center;gap:9px;flex-wrap:wrap;
+  margin:13px 0 0;padding:0;
+}
+.filter-row .filter{
+  flex:none;min-height:38px;padding:0 15px;
+  border:1px solid rgba(255,255,255,.14);border-radius:999px;
+  background:rgba(255,255,255,.035);color:#c6bec6;
+  font:600 10px/1 var(--body);letter-spacing:.025em;
+  transition:transform .25s ease,border-color .25s ease,color .25s ease,background .25s ease,box-shadow .25s ease;
+}
+.filter-row .filter:hover{transform:translateY(-2px);border-color:rgba(255,125,135,.48);color:#fff}
+.filter-row .filter.active{
+  border-color:rgba(255,130,139,.55);
+  background:linear-gradient(135deg,rgba(239,52,60,.28),rgba(239,52,60,.09));
+  color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.13),0 5px 18px rgba(239,52,60,.1);
+}
+.ds-universe-map{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));
+  gap:10px;margin:20px 0 0;padding:18px 0 0;
+  border-top:1px solid rgba(255,255,255,.09);border-bottom:0;
+}
+.ds-universe-map button{
+  min-width:0;min-height:62px;padding:11px 14px;text-align:left;
+  border-radius:15px;border-color:rgba(255,255,255,.12);
+  background:linear-gradient(145deg,rgba(255,255,255,.075),rgba(255,255,255,.018));
+}
+.ds-universe-map button>span{display:block;font:700 12px/1.25 var(--display);color:#f6f0f2}
+.ds-universe-map button small{margin-top:6px;font-size:8px;letter-spacing:.14em}
+.explore-results{padding-top:clamp(44px,6vw,74px)}
+.explore-results .section-heading{margin-bottom:25px}
+.catalogue-sort-label{font-size:8px;letter-spacing:.17em;color:#817985}
+.explore-results .anime-grid{align-items:start}
+.explore-results .empty-state{
+  min-height:150px;padding:30px;border:1px dashed rgba(255,255,255,.16);
+  border-radius:18px;background:rgba(255,255,255,.018);
+  color:#b8adb7;line-height:1.7;
+}
+.explore-endcap{
+  display:flex;align-items:center;gap:16px;margin:25px 7.2% 80px;
+  padding:22px 25px;border:1px solid rgba(255,255,255,.1);
+  border-radius:20px;background:linear-gradient(110deg,rgba(239,52,60,.09),rgba(255,255,255,.025));
+}
+.explore-endcap>span{display:grid;place-items:center;flex:none;width:42px;height:42px;border:1px solid rgba(239,52,60,.4);border-radius:13px;color:#ff6d76;font:700 20px var(--display)}
+.explore-endcap strong{font:700 13px var(--display);color:#f2ebef}
+.explore-endcap p{margin:5px 0 0;color:#928995;font-size:10px;line-height:1.6}
+@media(max-width:700px){
+  .explore-masthead{align-items:flex-start;gap:14px;padding:48px 5% 22px}
+  .explore-masthead h1{font-size:clamp(37px,9.4vw,55px)}
+  .explore-masthead .explore-mast-copy>p:last-child{font-size:11px;line-height:1.65;margin-top:12px}
+  .explore-counter{padding-left:12px;margin-top:8px}
+  .explore-counter strong{font-size:26px}
+  .explore-counter span{font-size:6px;white-space:nowrap;letter-spacing:.12em}
+  .explore-tools-wrap{margin:10px 5% 0;padding:15px;border-radius:19px}
+  .explore-search{min-height:58px;padding:0 13px;gap:10px;border-radius:14px}
+  .explore-search>span{width:23px;font-size:25px}
+  .explore-search input,.explore-search input[type=search]{min-height:54px;font-size:16px!important}
+  .explore-tools-meta{margin-top:15px;font-size:7px;letter-spacing:.11em}
+  .filter-row{flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;padding:1px 1px 7px}
+  .filter-row::-webkit-scrollbar{display:none}
+  .filter-row .filter{min-height:36px;padding-inline:13px;white-space:nowrap}
+  .ds-universe-map{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px;padding-top:13px}
+  .ds-universe-map button{min-height:56px;padding:9px 11px}
+  .ds-universe-map button>span{font-size:11px}
+  .explore-results{padding-top:48px}
+  .explore-results .section-heading{align-items:flex-end}
+  .catalogue-sort-label{font-size:6px;letter-spacing:.1em;text-align:right}
+  .explore-endcap{margin:20px 5% 58px;padding:16px;border-radius:16px}
+  .explore-endcap>span{width:36px;height:36px}
+}
+@media(max-width:380px){
+  .explore-masthead{padding-inline:16px}
+  .explore-tools-wrap{margin-inline:16px;padding:12px}
+  .explore-counter span{font-size:5.5px}
+  .explore-tools-meta{font-size:6px}
+  .ds-universe-map{grid-template-columns:1fr 1fr}
+}
+@media(prefers-reduced-motion:reduce){
+  .explore-search,.filter-row .filter{transition:none!important}
+}
