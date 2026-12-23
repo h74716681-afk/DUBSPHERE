@@ -33,6 +33,14 @@ test("Liquid Glass uses rounded corners and dimensional material blending", () =
   assert.match(css, /inset 0 -2px 0/);
 });
 
+test("membership CTA keeps its label and arrow in one aligned button", () => {
+  assert.match(css, /\.price-card > a\.primary-button\.wide\s*\{[^}]*display:\s*inline-flex\s*!important/s);
+  assert.match(css, /align-items:\s*center/);
+  assert.match(css, /justify-content:\s*center/);
+  assert.match(css, /\.price-card > a\.primary-button\.wide > span\s*\{[^}]*margin:\s*0\s*!important/s);
+  assert.match(css, /border-radius:\s*0\s*!important/);
+});
+
 test("Liquid Glass supports focus, mobile and reduced motion", () => {
   assert.match(css, /:focus-visible/);
   assert.match(css, /max-width:760px/);
