@@ -2,7 +2,7 @@
 (() => {
   "use strict";
   const surfaceSelector = [
-    "#site-header .topbar", "#site-header .desktop-nav a", ".mobile-navigation",
+    "#site-header .topbar", ".mobile-navigation",
     ".explore-search", ".search-panel", ".filter", ".filter-row",
     ".primary-button", ".login-button", ".subtle-button", ".secondary-button",
     ".danger-button", ".icon-button", ".mobile-menu-toggle", ".save-title-button",
