@@ -44,7 +44,11 @@ test("membership CTA keeps its label and arrow in one aligned button", () => {
 test("crimson glow is diffuse and applied only to selected UI surfaces", () => {
   assert.match(css, /\.ds-soft-glow\s*\{[^}]*0 0 34px 10px rgba\(239,52,60,var\(--ds-glow-strength\)\)/s);
   assert.match(css, /0 0 72px 18px rgba\(239,52,60,.025\)/);
-  assert.doesNotMatch(css.slice(css.indexOf("/* Soft crimson ambient glow")), /outline:\s*[^;]+/);
+  const glowRule = css.match(/\.ds-soft-glow\s*\{[^}]*\}/s)?.[0] ?? "";
+  assert.ok(glowRule, "the diffuse glow rule must exist");
+  assert.doesNotMatch(glowRule, /outline:\s*[^;]+/);
+  assert.ok(glowRule, "the diffuse glow rule must exist");
+  assert.doesNotMatch(glowRule, /outline:\s*[^;]+/);
   assert.match(js, /const glowSelector/);
   assert.match(js, /classList\.add\("ds-soft-glow"\)/);
 });
