@@ -68,3 +68,24 @@ test("all eight pages load only the Liquid Glass enhancer before existing motion
     assert.ok(html.indexOf("liquid-glass.js") < html.indexOf("motion.js"));
   }
 });
+
+
+test("Explore search is a prominent touch-first control", () => {
+  assert.match(css, /\.explore-tools-wrap\s*\{[^}]*width:\s*min\(100%\s*-\s*40px,\s*1120px\)/s);
+  assert.match(css, /\.explore-search\s*\{[^}]*min-height:\s*72px/s);
+  assert.match(css, /\.explore-search input[^}]*font-size:\s*16px/s);
+  assert.match(css, /\.ds-search-awake/);
+});
+
+test("anime cards have an intentional touch interaction on coarse pointers", () => {
+  assert.match(css, /\.anime-card\.ds-touch-active/);
+  assert.match(js, /pointerdown/);
+  assert.match(js, /pointerup/);
+  assert.match(js, /ds-touch-active/);
+});
+
+test("genre universe becomes a tactile visual grid on tablets", () => {
+  assert.match(css, /\.ds-universe-map button[^}]*min-height:\s*88px/s);
+  assert.match(css, /\.ds-universe-map button::before/);
+  assert.match(css, /@media\s*\(min-width:\s*761px\)/);
+});
