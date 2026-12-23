@@ -47,6 +47,8 @@ test("crimson glow is diffuse and applied only to selected UI surfaces", () => {
   const glowRule = css.match(/\.ds-soft-glow\s*\{[^}]*\}/s)?.[0] ?? "";
   assert.ok(glowRule, "the diffuse glow rule must exist");
   assert.doesNotMatch(glowRule, /outline:\s*[^;]+/);
+  assert.ok(glowRule, "the diffuse glow rule must exist");
+  assert.doesNotMatch(glowRule, /outline:\s*[^;]+/);
   assert.match(js, /const glowSelector/);
   assert.match(js, /classList\.add\("ds-soft-glow"\)/);
 });
