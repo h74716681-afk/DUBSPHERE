@@ -68,3 +68,38 @@ test("all eight pages load only the Liquid Glass enhancer before existing motion
     assert.ok(html.indexOf("liquid-glass.js") < html.indexOf("motion.js"));
   }
 });
+
+test("Explore search is a prominent touch-first control", () => {
+  assert.match(css, /\.explore-tools-wrap\s*\{[^}]*width:\s*min\(calc\(100%\s*-\s*48px\),\s*1120px\)/s);
+  assert.match(css, /\.explore-search\s*\{[^}]*min-height:\s*72px/s);
+  assert.match(css, /\.explore-search input[^}]*font-size:\s*16px/s);
+  assert.match(css, /\.ds-search-awake/);
+});
+
+test("anime cards have an intentional touch interaction on coarse pointers", () => {
+  assert.match(css, /\.anime-card\.ds-touch-active/);
+  const universeJs = fs.readFileSync(path.join(root, "universe-effects.js"), "utf8");
+  assert.match(universeJs, /pointerdown/);
+  assert.match(universeJs, /pointerup/);
+  assert.match(universeJs, /ds-touch-active/);
+});
+
+test("genre universe becomes a tactile visual grid on tablets", () => {
+  assert.match(css, /\.ds-universe-map button[^}]*min-height:\s*88px/s);
+  assert.match(css, /\.ds-universe-map button::before/);
+  assert.match(css, /@media\s*\(min-width:\s*761px\)/);
+});
+
+
+test("Explore page includes a dedicated Anime Universe mount", () => {
+  const html = fs.readFileSync(path.join(root, "explore.html"), "utf8");
+  assert.match(html, /id="ds-genre-universe"/);
+  assert.match(html, /Anime Universe/);
+});
+
+test("Anime Universe renders fallback genres without waiting for catalogue data", () => {
+  const universeJs = fs.readFileSync(path.join(root, "universe-effects.js"), "utf8");
+  assert.match(universeJs, /const fallback=\["Action","Adventure","Comedy","Drama","Fantasy","Romance","Sci-Fi","Isekai"/);
+  assert.match(universeJs, /build\(\);/);
+  assert.match(universeJs, /data-universe-genre/);
+});
