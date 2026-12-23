@@ -47,6 +47,33 @@ test("episode settings route is registered independently of delete requests", ()
   assert.ok(patchRoute >= 0 && deleteRoute > patchRoute, "PATCH settings route must be registered before the DELETE route");
 });
 
+test("episode, season, and anime deletion clean all linked media assets", () => {
+  const helperStart = server.indexOf("async function deleteEpisodeAssets");
+  const helperEnd = server.indexOf("async function signedStorageUrl", helperStart);
+  const helper = server.slice(helperStart, helperEnd);
+  assert.match(helper, /thumbnail_key/);
+  assert.match(helper, /character_avatar_key/);
+  for (const route of [
+    'app.delete("/api/admin/media/seasons"',
+    'app.delete("/api/admin/media/episodes/:id"',
+    'app.delete("/api/admin/media/titles"'
+  ]) {
+    const start = server.indexOf(route);
+    const nextRoute = server.indexOf("\napp.", start + route.length);
+    const block = server.slice(start, nextRoute < 0 ? server.length : nextRoute);
+    assert.ok(start >= 0, route + " should exist");
+    assert.match(block, /deleteEpisodeAssets\(found\.rows\)/, route + " should clean linked assets");
+  }
+});
+
+test("replaced episode credit photos are cleaned after the new credits are saved", () => {
+  const start = server.indexOf('app.put("/api/admin/media/episodes/:id/credits"');
+  const end = server.indexOf("// Dedicated page routes", start);
+  const block = server.slice(start, end);
+  assert.match(block, /retainedPhotoKeys/);
+  assert.match(block, /Old character photo cleanup failed/);
+});
+
 test("fresh database initialization creates media episodes before altering them", () => {
   const createIndex = server.indexOf("CREATE TABLE IF NOT EXISTS media_episodes");
   const alterIndex = server.indexOf("ALTER TABLE media_episodes ADD COLUMN IF NOT EXISTS");
