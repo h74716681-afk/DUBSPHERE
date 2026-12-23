@@ -921,7 +921,7 @@ app.get("/team", (_req, res) => res.sendFile(path.join(__dirname, "team.html")))
 app.use((req, res, next) => {
   if (req.method !== "GET" && req.method !== "HEAD") return next();
   let relativePath;
-  try { relativePath = decodeURIComponent(req.path).replace(/^\\/+/, ""); }
+  try { relativePath = decodeURIComponent(req.path).slice(1); }
   catch { return res.status(400).end(); }
   if (!PUBLIC_STATIC_FILES.has(relativePath)) return next();
   return res.sendFile(path.join(__dirname, relativePath), { dotfiles: "deny" }, error => {
