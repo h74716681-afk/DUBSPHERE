@@ -13,12 +13,17 @@
     ".watch-tools", ".video-frame", ".home-welcome", ".explore-endcap",
     ".toast", "input", "textarea", "select", ".studio-page table", ".account-page table"
   ].join(",");
+  const glowSelector = [".primary-button", ".login-button", ".price-card", ".membership", ".anime-card", ".poster-card", ".episode-card", ".team-card", ".schedule-card", ".account-panel", ".studio-panel", ".explore-endcap"].join(",");
 
   function markSurfaces(scope) {
     if (!scope || scope.nodeType !== 1) return;
     if (scope.matches?.(surfaceSelector)) scope.classList.add("ds-liquid-surface");
+    if (scope.matches?.(glowSelector)) scope.classList.add("ds-soft-glow");
     scope.querySelectorAll?.(surfaceSelector).forEach((element) => {
       element.classList.add("ds-liquid-surface");
+    });
+    scope.querySelectorAll?.(glowSelector).forEach((element) => {
+      element.classList.add("ds-soft-glow");
     });
   }
 
