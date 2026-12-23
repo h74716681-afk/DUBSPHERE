@@ -104,10 +104,12 @@ CREATE TABLE IF NOT EXISTS media_episodes (
   is_published BOOLEAN NOT NULL DEFAULT TRUE,
   created_by UUID REFERENCES users(id) ON DELETE SET NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   release_at TIMESTAMPTZ,
   intro_start_seconds INTEGER,
   intro_end_seconds INTEGER,
-  thumbnail_key TEXT
+  thumbnail_key TEXT,
+  UNIQUE (storage_key)
 );
-CREATE INDEX IF NOT EXISTS media_episodes_title_order_idx
+CREATE INDEX IF NOT EXISTS media_episodes_catalog_idx
   ON media_episodes(title, season_number, episode_number);

@@ -81,6 +81,27 @@ async function deleteStorageObject(value) {
   const { pool: target, key } = resolveStorageKey(value);
   if (target && key) await target.client.send(new DeleteObjectCommand({ Bucket: target.bucket, Key: key }));
 }
+
+async function deleteEpisodeAssets(episodes) {
+  const ids = episodes.map(episode => String(episode.id));
+  if (!ids.length) return;
+  const credits = await pool.query(
+    "SELECT character_avatar_key FROM episode_credits WHERE episode_id = ANY($1::text[])",
+    [ids]
+  );
+  if (storageReady) {
+    const keys = [
+      ...episodes.flatMap(episode => [episode.storage_key, episode.thumbnail_key]),
+      ...credits.rows.map(credit => credit.character_avatar_key)
+    ].filter(Boolean);
+    for (const key of new Set(keys)) {
+      await deleteStorageObject(key).catch(error => {
+        console.warn("Episode asset cleanup failed:", error.message);
+      });
+    }
+  }
+  await pool.query("DELETE FROM episode_credits WHERE episode_id = ANY($1::text[])", [ids]);
+}
 async function signedStorageUrl(value, expiresIn = 3600) {
   const { pool: target, key } = resolveStorageKey(value);
   if (!target || !key) return null;
@@ -657,8 +678,8 @@ app.post("/api/admin/media/seasons", requireUser, requireAdmin, async (req, res,
 app.delete("/api/admin/media/seasons", requireUser, requireAdmin, async (req, res, next) => {
   try {
     const title=String(req.body.title||"").trim(), season=Number(req.body.season_number);
-    const found=await pool.query("SELECT id,storage_key FROM media_episodes WHERE title=$1 AND season_number=$2",[title,season]);
-    if(storageReady)for(const ep of found.rows)if(ep.storage_key)await deleteStorageObject(ep.storage_key);
+    const found=await pool.query("SELECT id,storage_key,thumbnail_key FROM media_episodes WHERE title=$1 AND season_number=$2",[title,season]);
+    await deleteEpisodeAssets(found.rows);
     await pool.query("DELETE FROM user_watch_progress WHERE episode_id IN (SELECT id::text FROM media_episodes WHERE title=$1 AND season_number=$2)",[title,season]);
     await pool.query("DELETE FROM media_episodes WHERE title=$1 AND season_number=$2",[title,season]);
     await pool.query("DELETE FROM media_seasons WHERE title=$1 AND season_number=$2",[title,season]);
@@ -715,10 +736,7 @@ app.delete("/api/admin/media/episodes/:id", requireUser, requireAdmin, async (re
   try {
     const found = await pool.query("SELECT id, storage_key, thumbnail_key FROM media_episodes WHERE id = $1", [req.params.id]);
     if (!found.rowCount) return res.status(404).json({ error: "Episode not found" });
-    if (storageReady && found.rows[0].storage_key) {
-      await deleteStorageObject(found.rows[0].storage_key);
-      if(found.rows[0].thumbnail_key) await deleteStorageObject(found.rows[0].thumbnail_key);
-    }
+    await deleteEpisodeAssets(found.rows);
     await pool.query("DELETE FROM user_watch_progress WHERE episode_id=$1",[String(found.rows[0].id)]);
     await pool.query("DELETE FROM media_episodes WHERE id = $1", [req.params.id]);
     res.json({ ok: true });
@@ -729,12 +747,12 @@ app.delete("/api/admin/media/titles", requireUser, requireAdmin, async (req, res
   try {
     const title = String(req.body?.title || "").trim();
     if (!title || title.length > 160) return res.status(400).json({ error: "A valid anime title is required" });
-    const found = await pool.query("SELECT id, storage_key FROM media_episodes WHERE title = $1", [title]);
+    const found = await pool.query("SELECT id, storage_key, thumbnail_key FROM media_episodes WHERE title = $1", [title]);
     const anime = await pool.query("SELECT poster_key FROM media_titles WHERE title=$1", [title]);
     if (!found.rowCount && !anime.rowCount) return res.status(404).json({ error: "Anime not found" });
-    if (storageReady) {
-      for (const episode of found.rows) if (episode.storage_key) await deleteStorageObject(episode.storage_key);
-      if (anime.rows[0]?.poster_key) await deleteStorageObject(anime.rows[0].poster_key);
+    await deleteEpisodeAssets(found.rows);
+    if (storageReady && anime.rows[0]?.poster_key) {
+      await deleteStorageObject(anime.rows[0].poster_key).catch(error => console.warn("Anime poster cleanup failed:", error.message));
     }
     await pool.query("DELETE FROM user_watch_progress WHERE episode_id IN (SELECT id::text FROM media_episodes WHERE title=$1)",[title]);
     await pool.query("DELETE FROM media_episodes WHERE title = $1", [title]);
@@ -894,6 +912,8 @@ app.put("/api/admin/media/episodes/:id/credits", requireUser, requireAdmin, asyn
   if(!episode.rowCount)return res.status(404).json({error:"Episode not found"});
   const credits=Array.isArray(req.body?.credits)?req.body.credits:[];
   if(credits.length>40)return res.status(400).json({error:"Maximum 40 credits per episode"});
+  const oldCredits=await pool.query("SELECT character_avatar_key FROM episode_credits WHERE episode_id=$1",[req.params.id]);
+  const retainedPhotoKeys=new Set(credits.map(item=>String(item?.character_avatar_key||"")).filter(Boolean));
   const client=await pool.connect();
   try{
    await client.query("BEGIN");
@@ -907,6 +927,12 @@ app.put("/api/admin/media/episodes/:id/credits", requireUser, requireAdmin, asyn
    }
    await client.query("COMMIT");
   }catch(error){await client.query("ROLLBACK");throw error;}finally{client.release();}
+  if(storageReady){
+   for(const row of oldCredits.rows){
+    const key=row.character_avatar_key;
+    if(key&&!retainedPhotoKeys.has(key))await deleteStorageObject(key).catch(error=>console.warn("Old character photo cleanup failed:",error.message));
+   }
+  }
   res.json({ok:true,count:credits.length});
  }catch(error){if(error.message.includes("credit")||error.message.includes("team member"))return res.status(400).json({error:error.message});next(error);}
 });
@@ -971,9 +997,11 @@ async function initializeMediaLibrary(){
   size_bytes BIGINT NOT NULL CHECK (size_bytes > 0),
   is_published BOOLEAN NOT NULL DEFAULT TRUE,
   created_by UUID REFERENCES users(id) ON DELETE SET NULL,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (storage_key)
  )`);
- await pool.query("CREATE INDEX IF NOT EXISTS media_episodes_title_order_idx ON media_episodes(title, season_number, episode_number)");
+ await pool.query("CREATE INDEX IF NOT EXISTS media_episodes_catalog_idx ON media_episodes(title, season_number, episode_number)");
 
  await pool.query("ALTER TABLE media_upload_intents ADD COLUMN IF NOT EXISTS release_at TIMESTAMPTZ, ADD COLUMN IF NOT EXISTS intro_start_seconds INTEGER, ADD COLUMN IF NOT EXISTS intro_end_seconds INTEGER");
  await pool.query("ALTER TABLE media_episodes ADD COLUMN IF NOT EXISTS release_at TIMESTAMPTZ, ADD COLUMN IF NOT EXISTS intro_start_seconds INTEGER, ADD COLUMN IF NOT EXISTS intro_end_seconds INTEGER");
