@@ -366,3 +366,56 @@ select.ds-liquid-surface,
   pointer-events: none;
 }
 
+
+
+/* Soft crimson ambient glow — deliberately diffuse, with no neon outline. */
+.ds-soft-glow {
+  --ds-glow-strength: .075;
+  box-shadow:
+    0 14px 42px rgba(0,0,0,.25),
+    0 0 34px 10px rgba(239,52,60,var(--ds-glow-strength)),
+    0 0 72px 18px rgba(239,52,60,.025);
+  transition: box-shadow .55s var(--ds-liquid-ease), transform .45s var(--ds-liquid-ease);
+}
+
+.primary-button.ds-soft-glow,
+.login-button.ds-soft-glow {
+  --ds-glow-strength: .16;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.3),
+    0 10px 28px rgba(165,20,39,.2),
+    0 0 30px 9px rgba(239,52,60,.14),
+    0 0 64px 16px rgba(239,52,60,.045);
+}
+
+@media (hover:hover) and (pointer:fine) {
+  .ds-soft-glow:hover {
+    --ds-glow-strength: .13;
+    box-shadow:
+      0 20px 52px rgba(0,0,0,.3),
+      0 0 42px 14px rgba(239,52,60,.12),
+      0 0 88px 24px rgba(239,52,60,.04);
+  }
+  .primary-button.ds-soft-glow:hover,
+  .login-button.ds-soft-glow:hover {
+    box-shadow:
+      inset 0 1px 0 rgba(255,255,255,.34),
+      0 14px 34px rgba(165,20,39,.24),
+      0 0 38px 12px rgba(239,52,60,.19),
+      0 0 78px 22px rgba(239,52,60,.06);
+  }
+}
+
+@media (max-width:760px) {
+  .ds-soft-glow {
+    --ds-glow-strength: .055;
+    box-shadow:
+      0 12px 30px rgba(0,0,0,.23),
+      0 0 30px 9px rgba(239,52,60,var(--ds-glow-strength)),
+      0 0 58px 15px rgba(239,52,60,.018);
+  }
+}
+
+@media (prefers-reduced-motion:reduce) {
+  .ds-soft-glow { transition: none !important; }
+}
