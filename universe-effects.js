@@ -4,7 +4,6 @@ const reduce=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 document.documentElement.classList.add("ds-universe");
 document.addEventListener("DOMContentLoaded",()=>{
  document.body.classList.add("ds-universe-ready");
- if(reduce)return;
  const revealTargets=()=>document.querySelectorAll(".cinema-hero,.home-welcome,.home-library,.home-discover,.membership,.about,.explore-masthead,.explore-tools-wrap,.explore-results,.explore-endcap,.anime-detail-layout,.episode-section,.reviews-section,.watch-page,.account-page,.team-page,.schedule-page,.studio-page,.inner-page-heading").forEach(el=>{if(el.dataset.dsReveal)return;el.dataset.dsReveal="1";el.classList.add("ds-universe-reveal");observer.observe(el);});
  const observer=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add("ds-universe-visible");observer.unobserve(e.target);}}),{threshold:.08,rootMargin:"0px 0px -35px 0px"});
  revealTargets();
