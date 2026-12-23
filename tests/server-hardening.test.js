@@ -79,4 +79,8 @@ test("fresh database initialization creates media episodes before altering them"
   const alterIndex = server.indexOf("ALTER TABLE media_episodes ADD COLUMN IF NOT EXISTS");
   assert.ok(createIndex >= 0, "media_episodes must be created at startup");
   assert.ok(alterIndex > createIndex, "episode table must exist before its additive migrations");
+  const schema = fs.readFileSync(path.join(root, "db", "schema.sql"), "utf8");
+  assert.match(schema, /updated_at TIMESTAMPTZ NOT NULL DEFAULT now\(\)/);
+  assert.match(schema, /UNIQUE \(storage_key\)/);
+  assert.match(schema, /media_episodes_catalog_idx/);
 });
