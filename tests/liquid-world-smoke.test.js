@@ -89,3 +89,17 @@ test("genre universe becomes a tactile visual grid on tablets", () => {
   assert.match(css, /\.ds-universe-map button::before/);
   assert.match(css, /@media\s*\(min-width:\s*761px\)/);
 });
+
+
+test("Explore page includes a dedicated Anime Universe mount", () => {
+  const html = fs.readFileSync(path.join(root, "explore.html"), "utf8");
+  assert.match(html, /id="ds-genre-universe"/);
+  assert.match(html, /Anime Universe/);
+});
+
+test("Anime Universe renders fallback genres without waiting for catalogue data", () => {
+  const universeJs = fs.readFileSync(path.join(root, "universe-effects.js"), "utf8");
+  assert.match(universeJs, /const fallback=\["Action","Adventure","Comedy","Drama","Fantasy","Romance","Sci-Fi","Isekai"/);
+  assert.match(universeJs, /build\(\);/);
+  assert.match(universeJs, /data-universe-genre/);
+});
