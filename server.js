@@ -705,10 +705,12 @@ app.get("/api/media/episodes", requireUser, async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
-app.delete("/api/admin/media/episodes/:id", requireUser, requireAdmin, async (req, res, next) => {
 app.patch("/api/admin/media/episodes/:id/settings", requireUser, requireAdmin, async(req,res,next)=>{
  try{const releaseAt=String(req.body?.release_at||"").trim()||null,start=Math.max(0,Math.floor(Number(req.body?.intro_start_seconds)||0)),end=Math.max(0,Math.floor(Number(req.body?.intro_end_seconds)||0));if(releaseAt&&!isValidIsoDate(releaseAt))return res.status(400).json({error:"Release date must be a valid date"});if(!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||start>3600||end>3600)return res.status(400).json({error:"Intro timing must be between 0 and 3600 seconds"});if(end>0&&end<=start)return res.status(400).json({error:"Intro end must be after intro start"});const saved=await pool.query("UPDATE media_episodes SET release_at=$2,intro_start_seconds=$3,intro_end_seconds=$4 WHERE id::text=$1 RETURNING id,release_at,intro_start_seconds,intro_end_seconds",[req.params.id,releaseAt,start,end||null]);if(!saved.rowCount)return res.status(404).json({error:"Episode not found"});res.json({ok:true,episode:saved.rows[0]});}catch(error){next(error);}
 });
+
+app.delete("/api/admin/media/episodes/:id", requireUser, requireAdmin, async (req, res, next) => {
+
 
   try {
     const found = await pool.query("SELECT id, storage_key, thumbnail_key FROM media_episodes WHERE id = $1", [req.params.id]);
