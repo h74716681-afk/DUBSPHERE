@@ -14,9 +14,28 @@ document.addEventListener("DOMContentLoaded",()=>{
   document.addEventListener("pointermove",e=>{const card=e.target.closest(".anime-card");if(!card)return;const r=card.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;card.style.setProperty("--ds-tilt-x",(x*7).toFixed(2)+"deg");card.style.setProperty("--ds-tilt-y",(y*-7).toFixed(2)+"deg");},{passive:true});
   document.addEventListener("pointerout",e=>{const card=e.target.closest(".anime-card");if(card&&!card.contains(e.relatedTarget)){card.style.setProperty("--ds-tilt-x","0deg");card.style.setProperty("--ds-tilt-y","0deg");}},{passive:true});
  }
- // Build a compact interactive genre map from the actual catalogue filters.
+ // Always render a visible Anime Universe. It does not depend on catalogue data arriving.
+ const universe=document.querySelector("#ds-genre-universe");
  const filters=document.querySelector("#genre-filters");
- if(filters){const build=()=>{if(document.querySelector(".ds-universe-map"))return;const source=[...filters.querySelectorAll("[data-genre]")].filter(b=>!["All","My List"].includes(b.dataset.genre));if(!source.length)return;const map=document.createElement("nav");map.className="ds-universe-map";map.setAttribute("aria-label","Explore anime genres");source.forEach(b=>{const count=[...document.querySelectorAll("#explore-grid .anime-card")].length;const tile=document.createElement("button");tile.type="button";tile.innerHTML="<span>"+b.textContent.trim()+"</span><small>Explore genre</small>";tile.setAttribute("aria-pressed","false");tile.addEventListener("click",()=>{b.click();map.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(x===tile)));document.querySelector("#explore-grid")?.scrollIntoView({behavior:"smooth",block:"start"});});map.append(tile);});filters.after(map);};new MutationObserver(build).observe(filters,{childList:true,subtree:true});setTimeout(build,700);}
+ if(universe){
+  const fallback=["Action","Adventure","Comedy","Drama","Fantasy","Romance","Sci-Fi","Isekai","Mystery","Thriller","Supernatural","Sports"];
+  const labels={Action:"⚔",Adventure:"✦",Comedy:"☀",Drama:"◈",Fantasy:"✧",Romance:"♡","Sci-Fi":"⌁",Isekai:"◎",Mystery:"⌕",Thriller:"◉",Supernatural:"☾",Sports:"✧"};
+  const build=()=>{
+   const actual=filters?[...filters.querySelectorAll("[data-genre]")].map(b=>b.dataset.genre).filter(g=>!["All","My List"].includes(g)):[];
+   const genres=actual.length?actual:fallback;
+   universe.innerHTML=genres.map((g,i)=>'<button type="button" class="ds-universe-tile" data-universe-genre="'+g.replace(/&/g,"&amp;").replace(/"/g,"&quot;")+'" aria-pressed="false"><span class="ds-universe-symbol" aria-hidden="true">'+(labels[g]||"✦")+'</span><span class="ds-universe-name">'+g+'</span><small>ENTER WORLD <b>↗</b></small></button>').join("");
+   universe.querySelectorAll("[data-universe-genre]").forEach(tile=>tile.addEventListener("click",()=>{
+    const genre=tile.dataset.universeGenre;
+    universe.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(x===tile)));
+    const matching=filters?.querySelector('[data-genre="'+CSS.escape(genre)+'"]');
+    if(matching) matching.click();
+    else {const search=document.querySelector("#catalogue-search");if(search){search.value=genre;search.dispatchEvent(new Event("input",{bubbles:true}));}}
+    document.querySelector("#explore-grid")?.scrollIntoView({behavior:reduce?"auto":"smooth",block:"start"});
+   }));
+  };
+  build();
+  if(filters)new MutationObserver(()=>{const actual=[...filters.querySelectorAll("[data-genre]")].some(b=>!["All","My List"].includes(b.dataset.genre));if(actual)build();}).observe(filters,{childList:true,subtree:true});
+ }
  // Touch devices get a short, visible 3D press response; no hover is required.
  document.addEventListener("pointerdown",e=>{
   if(e.pointerType!=="touch")return;
