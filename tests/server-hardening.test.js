@@ -21,7 +21,7 @@ test("release date validation accepts real calendar dates only", () => {
 });
 
 test("public asset allowlist excludes backend and repository files", () => {
-  for (const asset of ["styles.css", "pages.js", "liquid-glass.js", "robots.txt", "sitemap.xml"]) {
+  for (const asset of ["styles.css", "pages.js", "liquid-glass.js", "robots.txt", "sitemap.xml", "og-image.svg"]) {
     assert.equal(publicFiles.has(asset), true, asset + " should be public");
   }
   for (const privateFile of ["server.js", "package.json", ".env", ".env.example", "README.md", "db/schema.sql", "tests/liquid-world-smoke.test.js"]) {
