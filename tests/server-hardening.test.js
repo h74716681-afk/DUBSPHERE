@@ -31,6 +31,19 @@ test("public asset allowlist excludes backend and repository files", () => {
   assert.doesNotMatch(server, /app\.use\(express\.static\(path\.join\(__dirname\)\)\)/);
 });
 
+test("public pages include complete Open Graph and Twitter share metadata", () => {
+  const pages = ["index", "explore", "anime", "watch", "account", "studio", "schedule", "team"];
+  for (const page of pages) {
+    const html = fs.readFileSync(path.join(root, page + ".html"), "utf8");
+    assert.match(html, /property="og:title"/, page + " should define an Open Graph title");
+    assert.match(html, /property="og:description"/, page + " should define an Open Graph description");
+    assert.match(html, /property="og:url"/, page + " should define its canonical share URL");
+    assert.match(html, /property="og:image" content="https:\/\/dubsphere\.onrender\.com\/og-image\.svg"/, page + " should use the shared preview artwork");
+    assert.match(html, /name="twitter:card" content="summary_large_image"/, page + " should define a large Twitter card");
+  }
+  assert.equal(publicFiles.has("og-image.svg"), true, "the social preview artwork must be publicly served");
+});
+
 test("free episode access is not restricted by an account-wide trial timer", () => {
   const heartbeatStart = server.indexOf('app.post("/api/playback/heartbeat"');
   const heartbeatEnd = server.indexOf('app.post("/api/playback/stop"', heartbeatStart);
