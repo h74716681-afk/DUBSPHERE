@@ -118,9 +118,9 @@ body.modal-open{overflow:hidden}
 
 
 /* My List and dynamic discovery polish */
-.save-title-button{flex:0 0 auto;display:flex;align-items:center;gap:5px;align-self:flex-start;background:#171217;border:1px solid #44313a;color:#c9bfc7;border-radius:999px;padding:7px 9px;font-size:11px;line-height:1;white-space:nowrap;transition:background .2s,border-color .2s,color .2s}
+.save-title-button{flex:0 0 auto;display:grid;place-items:center;align-self:flex-start;width:36px;height:36px;min-width:36px;padding:0;background:linear-gradient(145deg,#2b171e,#171217);border:1px solid #9a4654;color:#ffe4e7;border-radius:50%;box-shadow:0 4px 14px #0008,0 0 0 2px #ef343c18;font-size:18px;font-weight:700;line-height:1;cursor:pointer;transition:background .2s,border-color .2s,color .2s,transform .2s,box-shadow .2s}
 .save-title-button span{font-size:9px;letter-spacing:.02em}
-.save-title-button:hover,.save-title-button.is-saved{background:#35151f;border-color:#a64252;color:#ff8c98}
+.save-title-button:hover,.save-title-button:focus-visible,.save-title-button.is-saved{background:linear-gradient(145deg,#6a202d,#35151f);border-color:#ff7885;color:#fff;box-shadow:0 5px 18px #0009,0 0 0 3px #ef343c30;transform:translateY(-1px)}
 .filter-row{overflow-x:auto;scrollbar-width:thin;scrollbar-color:#4a333d transparent;padding-bottom:4px}
 .filter{white-space:nowrap}
 .empty-state{grid-column:1/-1;padding:34px 20px;border:1px solid rgba(255,255,255,.1);border-radius:12px;background:linear-gradient(135deg,#171217,#100e12);text-align:center}
